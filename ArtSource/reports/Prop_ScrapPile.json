@@ -1,0 +1,25 @@
+{
+ "name": "Prop_ScrapPile",
+ "tris": 2166,
+ "size": [
+  5.76,
+  4.258,
+  3.0121
+ ],
+ "height": 2.9575,
+ "min_z": -0.0547,
+ "fbx_unit_scale_factor": 100.0,
+ "fbx_file_max_child_rot": 0.0,
+ "fbx_file_max_scale_dev": 0.0,
+ "reimport_max_child_rot_deg": 0.0,
+ "reimport_root_rot_deg": 90.0,
+ "reimport_root_scale": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "reimport_max_pivot_error_m": 0.0,
+ "reimport_tris": 2166,
+ "errors": [],
+ "ok": true
+}

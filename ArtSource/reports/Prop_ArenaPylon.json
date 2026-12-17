@@ -1,0 +1,25 @@
+{
+ "name": "Prop_ArenaPylon",
+ "tris": 1180,
+ "size": [
+  3.2317,
+  1.94,
+  8.9
+ ],
+ "height": 8.9,
+ "min_z": 0.0,
+ "fbx_unit_scale_factor": 100.0,
+ "fbx_file_max_child_rot": 0.0,
+ "fbx_file_max_scale_dev": 0.0,
+ "reimport_max_child_rot_deg": 0.0,
+ "reimport_root_rot_deg": 90.0,
+ "reimport_root_scale": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "reimport_max_pivot_error_m": 0.0,
+ "reimport_tris": 1180,
+ "errors": [],
+ "ok": true
+}

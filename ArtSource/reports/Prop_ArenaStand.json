@@ -1,0 +1,25 @@
+{
+ "name": "Prop_ArenaStand",
+ "tris": 6348,
+ "size": [
+  10.0,
+  6.14,
+  6.15
+ ],
+ "height": 6.15,
+ "min_z": 0.0,
+ "fbx_unit_scale_factor": 100.0,
+ "fbx_file_max_child_rot": 0.0,
+ "fbx_file_max_scale_dev": 0.0,
+ "reimport_max_child_rot_deg": 0.0,
+ "reimport_root_rot_deg": 90.0,
+ "reimport_root_scale": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "reimport_max_pivot_error_m": 0.0,
+ "reimport_tris": 6348,
+ "errors": [],
+ "ok": true
+}
