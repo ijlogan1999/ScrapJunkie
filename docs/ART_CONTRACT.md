@@ -26,7 +26,7 @@ Root (empty, at origin = feet, centered)
 Socket_Shoulder_L/R are empties parented to Shoulder_L/R.
 Socket_Arm_L/R are empties parented to Forearm_L/R.
 ```
-- _L is the robot's left (+X in Blender when facing -Y... check: robot's left hand is at Blender +X).
+- `_L` is the robot's own left side, which is Blender +X when the robot faces -Y.
 - **Each part's origin is at its joint pivot** (shoulder ball, elbow, hip, knee, ankle, neck, waist).
 - **Rest pose: all parts have rotation (0,0,0) and scale (1,1,1)**; arms hang straight down at the
   sides, legs straight, standing upright. The lead animates parts by setting local rotations, so
