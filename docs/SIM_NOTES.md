@@ -28,7 +28,7 @@ action is replaced ("kara upgrade") as long as it has not reached an active fram
 | L / M / H | normals (standing, crouching with Down, jumping in air) |
 | S | Special 1 |
 | L+S / M+S / H+S | Special 2 / 3 / 4 (need unlock cards) |
-| L+M | Grab; L+M when grabbed (7-frame window, or during grab startup) = tech |
+| L+M | Grab; L+M within 13 real frames after being grabbed (6f grab freeze + 7f window), or up to 8 frames before the grab connects (i.e. during its startup) = tech |
 | M+H | Dash (back if holding back, else forward); double-tap direction also dashes |
 | L+H | Parry |
 | L+M+H | Super (1000 meter) |
@@ -54,6 +54,113 @@ All moves live in `Assets/Resources/Data/*.json` (universal.json + one file per 
 - Knockdown 30f then 12f getup (invulnerable), then 6f throw protection.
 - Meter: attacker +damage*0.9 on hit, +damage*0.3 on block; victim +damage*0.6.
 - Round: 99 s timer; KO or time-out (higher health wins; tie = both get a pip). First to 5.
-- After a round the loser picks 1 of 3 cards (900 frames; Left/Right move, L confirms, auto-pick on timeout). Max 4 upgrades.
+- After a round the loser picks 1 of 3 cards (900 frames; Left/Right move, L confirms after a 20-frame grace, auto-pick of the highlighted card on timeout). Max 4 upgrades. A draw gives both a pip and no card; a draw at match point plays a decider.
 - Self-Destruct Protocol: explosion damage to the winner carries into their next round's starting health (rounds reset health otherwise).
 - Overclock: the fighter's own action timeline gets a 5th tick every 4 frames (25% faster) while moving or attacking.
+
+## Implementation details (as built)
+
+Files in `Assets/Scripts/Sim`: `Json.cs` (parser), `Input.cs` (Btn, InputFrame, Fx, Rect), `Data.cs` (defs, Tuning,
+GameData.Load), `State.cs` (FighterState/ActorState/MatchState structs, GameState), `Events.cs`,
+`GameSim.cs` (Step, phases, cards, training API, queries), `GameSim.Fighter.cs` (commands, state machine, bodies),
+`GameSim.Combat.cs` (hit detection and application, throws), `GameSim.Actors.cs` (projectiles, drone, mine, turret...).
+
+- Frame order inside `Step`: record inputs, read commands (both), super-freeze check, per fighter
+  (timers, tech check, hit-stop or tick), bodies, actors, hits (strikes found for both first so they trade,
+  then throws, strikes vs actors, actors vs actors, actors vs fighters), bodies, round timer / KO.
+- A fighter tick is: expire finished state, try to execute the buffered command, state update, integrate.
+  A press on frame t processes move frame 1 on frame t, so a move with `startup` N hits on frame t+N.
+- Kara upgrade is allowed only during startup with no contact (or during a dash), within 3 frames, and only
+  if the bigger chord resolves to a higher tier. A 3-button chord that cannot be used (no meter, upgrade not
+  owned) falls back to its pair (L+M > M+H > L+H). A locked special pair cancels the normal that started it.
+- Cancels need contact and must happen within 12 ticks of it: normals chain upward (L<M<H) into normals, into
+  specials and supers; specials into supers; special into a different special only with Cancel Circuit (once
+  per combo). Move flags `cancelChain/cancelSpecial/cancelSuper` can switch these off per move.
+- Blocking needs state Idle or BlockStun, grounded, holding away from the hit source. No chip KO (floor 1).
+- Dashes are committed for their whole duration; back dash is strike-invulnerable for 6 frames. Air dash
+  allows air attacks from its 6th frame.
+- Pre-jump is 4 frames and throw-invulnerable. No air control. Landing recovery 3f (moves: `landRecovery`).
+- Every air hit puts the victim in AirHit until they land (knockdown). Throws set juggle to the limit.
+- KO phase lasts 150 frames; for the first 60 the world advances every third frame (slow motion is part of the
+  sim, so the presentation just renders). The winner keeps control during it and can block a Self-Destruct.
+- Overclock never skips an active frame (the extra tick is suppressed while a hitbox is out).
+- Wall Splat triggers within 1.5 m of the wall behind the victim, on level >= 2 hits, once per combo.
+- Echo Strike: the afterimage does half of the triggering hit's base damage 14 frames later and does not
+  count toward the every-third-hit counter.
+- Stage: max separation between fighters is 9.5 m. Body push-apart is skipped while one fighter is knocked down.
+- `GameState.Checksum()` is reflection based (covers all fields automatically); use it for tests and desync
+  checks, not every frame in a build.
+
+## Data files
+
+`GameData.Load(universalJsonText, robotJsonTexts)`; robots are indexed in the order given. Comments (`//`) are
+allowed, numbers must be integers. A robot file overrides a universal move/actor by defining the same name.
+
+### Robot file
+```
+{ "id": "volt", "name": "VOLT", "role": "All-rounder",
+  "health": 1000, "walkF": 55, "walkB": 42, "jumpVy": 190, "jumpVx": 62, "gravity": 8,
+  "dashFFrames": 16, "dashFSpeed": 140, "dashBFrames": 18, "dashBSpeed": 120, "airDashFrames": 12, "airDashSpeed": 150,
+  "bodyHalf": 380, "standW": 760, "standH": 1900, "crouchW": 800, "crouchH": 1200, "airW": 760, "airH": 1500,
+  "drone": "drone",            // optional: actor name used by the drone "deploy" command
+  "actors": { name: ActorDef, ... },
+  "moves":  { slot: MoveDef, ... } }
+```
+Move slots: `5L 5M 5H 2L 2M 2H jL jM jH throw sp1 sp2 sp3 sp4 super` (robot) and `parry emp grapple stomp turret chain4`
+(universal, overridable). `<slot>_air` is the air version (otherwise `"airOk": true` reuses the ground move in the
+air). Any other key is an extra move reachable only by name (e.g. a counter's follow-up). Specials 2-4 that are
+defined become that robot's three unlock cards; `name` and `desc` of the move are the card text.
+
+### MoveDef (all optional except the frame counts)
+| Key | Meaning |
+|---|---|
+| `name`, `desc`, `anim` | display name, card text, animation clip name for Unity |
+| `kind` | `normal special super throw util` (inferred from the slot) |
+| `level` | 0 light, 1 medium, 2 heavy, 3 special, 4 super (inferred); drives hit-stop, VFX size, armor rules |
+| `startup`, `active`, `recovery` | frames; hits first on frame startup+1 |
+| `damage hitstun blockstun pushback pushbackBlock` | hit data (pushback is mm/frame, decays 15% per frame, about 6.7x total distance) |
+| `guard` | `mid` (default), `low`, `high` (overhead; default for air normals), `unblockable` |
+| `launch: [vx, vy]` | launches (victim falls and is knocked down); `knockdown: true` is a small default launch |
+| `juggle` | juggle cost (default 2; limit 8) |
+| `wallBounce`, `nullify`, `pullTo`, `chip` | always wall-bounce once per combo; destroy projectiles; drag victim to this distance; chip permille |
+| `hitbox: [x, y, w, h]` | single box for the whole active window. x = forward offset from the fighter's center, y from the feet |
+| `hitboxes: [{frames:[from,to], box:[x,y,w,h], group:n, ...hit overrides}]` | several boxes. Boxes with the same `group` hit once together; different groups make a multi-hit move. Each entry can override any hit key |
+| `motion: [{frames:[from,to], vx}]` | forward speed while in those frames (advancing strikes, runs, slides) |
+| `effects: [...]` | timed effects, each with `frame` and one of: `"vel":[vx,vy]` (hop/rise), `"spawn":"actor","x":..,"y":..`, `"teleport":"rel|dir|behind","dist":..`, `"drone":"deploy|attack|recall|swap","x":..`, `"event":"name"` (custom presentation cue) |
+| `invuln: [from,to]`, `projInvuln: [from,to]` | full / projectile-only invulnerability frames |
+| `armor: [from,to,hits]` | super armor window (not against throws or supers) |
+| `parry: [from,to]` | parry window |
+| `counter: {frames:[from,to], move:"name"}` | counter stance; a strike in the window starts the named move |
+| `throw: {range, techable, hitFrame, recovery}` | the move is a throw; `active` frames are the grab window; damage/launch come from the move |
+| `feint: true` | may be started during the startup of the fighter's own move (fake-out cancel) |
+| `airOk`, `groundOk`, `crouch`, `landRecovery` | usability and stance flags |
+| `meterCost`, `meterGain`, `superFreeze` | defaults: super costs 1000 and freezes 40 frames |
+| `cancelChain`, `cancelSpecial`, `cancelSuper` | cancel permissions out of this move |
+
+Annotated example (Volt's uppercut):
+```
+"sp2": { "name": "Thunder Upper", "desc": "Invincible rising anti-air uppercut.", "anim": "uppercut",
+  "startup": 4, "active": 10, "recovery": 30,          // 44 frames unless it lands first
+  "invuln": [1, 7], "landRecovery": 14, "cancelSuper": false,
+  "damage": 110, "hitstun": 24, "blockstun": 16, "pushback": 60, "launch": [40, 150],
+  "hitboxes": [
+    { "frames": [5, 7],  "box": [100, 800, 800, 1300], "group": 0 },                 // strong early hit
+    { "frames": [8, 14], "box": [100, 1000, 700, 1300], "group": 0, "damage": 70 }   // same group: only one connects
+  ],
+  "effects": [ { "frame": 5, "vel": [30, 150] } ] }    // leaves the ground on frame 5
+```
+
+### ActorDef
+`kind`: `projectile` (straight), `arc` (uses `gravity`, explodes into `explodeActor` on the ground), `wave` (ground
+shockwave), `beam` (stationary multi-hit, not stopped by projectiles), `mine`, `drone`, `turret`, `echo`, `explosion`.
+Keys: `visual`, `vx vy gravity life`, `hitbox:[dx,dy,w,h]` (relative to the actor, use dx = -w/2 to center), all hit
+keys of a move, `hits`, `hitInterval`, `startup`/`active` (echo, explosion), `max` + `replace` (limit per owner:
+replace the oldest or fizzle), `hp` + `hurtbox` (destructible), `aim: true` + `speed` (fired at the opponent),
+mine: `armTime triggerRange fuse explodeActor`; turret/drone: `fireInterval fireActor hoverY`; drone: `speed
+attackFrames rebuild` (its hit keys apply while attacking or being recalled).
+Drone commands: deploy (or reposition if already out), attack (dive at the opponent), recall (flies back, hitting
+on the way; 45-frame rebuild), swap (trade places). A destroyed drone rebuilds after `rebuild` frames.
+
+### universal.json
+`tuning` (any field of `Tuning` in Data.cs), `actors`, `moves`, `upgrades` (15 entries: id = Upgrade enum name,
+name, category move/combo/wild, input, desc, downside).

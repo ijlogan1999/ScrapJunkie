@@ -35,7 +35,8 @@
     "turret":  { "name": "Deployable Turret", "anim": "deploy", "kind": "util", "startup": 20, "active": 1, "recovery": 20,
                  "effects": [ { "frame": 21, "spawn": "turret", "x": 700, "y": 0 } ] },
     "chain4":  { "name": "Chain Finisher", "anim": "chain_finisher", "startup": 9, "active": 4, "recovery": 24, "level": 2,
-                 "damage": 70, "hitstun": 24, "blockstun": 16, "pushback": 90, "launch": [60, 120], "hitbox": [250, 800, 1100, 900] }
+                 "damage": 70, "hitstun": 24, "blockstun": 16, "pushback": 90, "launch": [60, 120], "hitbox": [250, 800, 1100, 900],
+                 "motion": [ { "frames": [2, 8], "vx": 110 } ] }
   },
 
   "upgrades": [

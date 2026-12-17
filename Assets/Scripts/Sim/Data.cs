@@ -144,7 +144,7 @@ namespace ScrapCircuit.Sim
         public int MeterMax = 1000, MeterHitAtk = 900, MeterBlockAtk = 300, MeterHitVic = 600;
         public int RoundSeconds = 99, RoundsToWin = 5, MaxUpgrades = 4;
         public int IntroFrames = 90, KoFrames = 150, KoSlowFrames = 60, RoundEndFrames = 90, CardFrames = 900, CardGrace = 20;
-        public int Friction = 850, WallSplatRange = 1500, WallSplatVx = 45, WallSplatVy = 120;
+        public int Friction = 850, WallSplatRange = 1500, WallSplatVx = 15, WallSplatVy = 170;
         public int OverclockPeriod = 4, OverclockDamage = 1200, MagnetPull = 600, EchoDelayDamage = 500;
         public int CarryHealthFloor = 400, LauncherVx = 10, LauncherVy = 170;
 

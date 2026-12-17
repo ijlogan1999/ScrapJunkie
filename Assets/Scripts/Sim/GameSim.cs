@@ -69,7 +69,6 @@ namespace ScrapCircuit.Sim
             for (int p = 0; p < 2; p++) ResetFighter(p, p == 0 ? -T.StartX : T.StartX);
             S.M.Phase = Phase.Intro; S.M.PhaseTimer = T.IntroFrames;
             S.M.RoundTimer = RoundFrames; S.M.RoundWinner = -1; S.M.SuperFreeze = 0;
-            Emit(EventType.RoundStart, 0, 0, 0, S.M.Round);
         }
 
         void ResetFighter(int p, int x)
@@ -131,6 +130,7 @@ namespace ScrapCircuit.Sim
             switch (S.M.Phase)
             {
                 case Phase.Intro:
+                    if (S.M.PhaseTimer == T.IntroFrames) Emit(EventType.RoundStart, 0, 0, 0, S.M.Round);
                     if (--S.M.PhaseTimer <= 0) { S.M.Phase = Phase.Fight; Emit(EventType.Fight, 0); }
                     break;
                 case Phase.Fight:
