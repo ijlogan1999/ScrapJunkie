@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity compile-check harness. See ../README.md. Unity reference assemblies come from NuGet at
+       restore time (never committed); they are compile-time metadata only. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>Ucc</AssemblyName>
+    <RootNamespace>Ucc</RootNamespace>
+    <NoWarn>NU1701;NU1603</NoWarn>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <PackageDownload Include="UnityEngine.Modules" Version="[2021.3.33]" />
+    <PackageDownload Include="Unity3D.SDK" Version="[2021.1.14.1]" />
+    <PackageDownload Include="NETStandard.Library.Ref" Version="[2.1.0]" />
+  </ItemGroup>
+</Project>

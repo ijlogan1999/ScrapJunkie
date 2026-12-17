@@ -1,0 +1,9 @@
+* text=auto
+*.cs text eol=lf
+*.shader text eol=lf
+*.json text eol=lf
+*.fbx binary
+*.wav binary
+*.ttf binary
+*.png binary
+*.blend binary
