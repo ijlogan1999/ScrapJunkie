@@ -4,7 +4,7 @@ Shader "ScrapCircuit/Sprite"
     Properties
     {
         _MainTex ("Texture", 2D) = "white" {}
-        _Color ("Tint (HDR)", Color) = (1,1,1,1)
+        [HDR] _Color ("Tint (HDR)", Color) = (1,1,1,1)
     }
     SubShader
     {

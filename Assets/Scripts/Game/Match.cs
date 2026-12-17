@@ -83,6 +83,7 @@ namespace ScrapCircuit.Game
             Inputs[0] = setup.Input0 ?? new HumanInput(app.Input.Players[0]);
             Inputs[1] = setup.Input1 ?? new HumanInput(app.Input.Players[1]);
 
+            Mats.BeginScope();
             World = new GameObject("MatchWorld");
             Stage = StageBuilder.Build(setup.Stage, World.transform, app.MainCamera);
             bool mirror = cfg.Robot0 == cfg.Robot1;
@@ -103,7 +104,9 @@ namespace ScrapCircuit.Game
         {
             App.Audio.SetAmbience(null);
             Camera.Release();
+            for (int p = 0; p < 2; p++) if (Robots[p] != null) Robots[p].Destroy();
             UnityEngine.Object.Destroy(World);
+            Mats.EndScope();
         }
 
         /// <summary>Advances the simulation by real time and updates every view. Call once per rendered frame.</summary>

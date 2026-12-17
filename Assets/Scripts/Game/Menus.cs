@@ -464,7 +464,7 @@ namespace ScrapCircuit.Game
                 readyText[p].transform.localRotation = Quaternion.Euler(0f, 0f, p == 0 ? 8f : -8f);
             }
             if (GameFlow.Mode == MatchMode.Arcade) { marker[1].gameObject.SetActive(false); nameText[1].text = ""; }
-            Hint.text = twoHumans ? "EACH PLAYER: LEFT/RIGHT TO CHOOSE, L TO LOCK IN, M TO GO BACK"
+            Hint.text = twoHumans ? "EACH PLAYER: LEFT/RIGHT TO CHOOSE, L TO LOCK IN, M TO GO BACK, H TO SWITCH DEVICE (KEYBOARD / GAMEPAD)"
                 : "LEFT/RIGHT TO CHOOSE, L TO LOCK IN, M TO GO BACK" + (pickOpponent ? "   (THEN CHOOSE THE OPPONENT)" : "");
             RefreshAll();
         }
@@ -533,6 +533,7 @@ namespace ScrapCircuit.Game
                     }
                 }
                 else if (m.Cancel && twoHumans) { locked[p] = false; App.Audio.PlayUi("ui_back"); RefreshAll(); }
+                if (twoHumans && m.Alt) { App.Input.CycleDevice(p, 1); App.Audio.PlayUi("ui_navigate"); RefreshAll(); }
                 float s = 1f + 0.06f * Mathf.Sin(Age * 8f + p);
                 marker[p].localScale = new Vector3(s, s, 1f);
             }
@@ -656,18 +657,7 @@ namespace ScrapCircuit.Game
             return r.x == 0 ? "NATIVE" : r.x + " x " + r.y;
         }
 
-        void CycleDevice(int player, int d)
-        {
-            // Options: Auto (keyboard + a gamepad), keyboard only, then each connected gamepad alone.
-            var pads = UnityEngine.InputSystem.Gamepad.all;
-            int options = 2 + pads.Count;
-            PlayerControls pc = App.Input.Players[player];
-            int cur = pc.Mode == DeviceMode.Auto ? 0 : pc.Mode == DeviceMode.KeyboardOnly ? 1 : 2 + Mathf.Max(0, InputManager.IndexOfPad(pc.Pad));
-            cur = (cur + d + options) % options;
-            if (cur == 0) App.Input.Assign(player, DeviceMode.Auto, null);
-            else if (cur == 1) App.Input.Assign(player, DeviceMode.KeyboardOnly, null);
-            else App.Input.Assign(player, DeviceMode.GamepadOnly, pads[cur - 2]);
-        }
+        void CycleDevice(int player, int d) { App.Input.CycleDevice(player, d); }
 
         public override void OnUpdate(float dt)
         {

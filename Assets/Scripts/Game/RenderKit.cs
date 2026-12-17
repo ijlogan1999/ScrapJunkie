@@ -31,9 +31,21 @@ namespace ScrapCircuit.Game
         public static Shader SpriteAdd { get { if (spriteAdd == null) spriteAdd = Find("ScrapCircuit/SpriteAdd", "SpriteAdd"); return spriteAdd; } }
 
         /// <summary>A new toon material. emissive > 0 makes it glow (HDR, picked up by bloom).</summary>
+        static List<Material> scope;
+        /// <summary>Starts tracking every material created from here on, so a match can free them all when it ends
+        /// (materials are not destroyed with their GameObjects).</summary>
+        public static void BeginScope() { EndScope(); scope = new List<Material>(256); }
+        public static void EndScope()
+        {
+            if (scope == null) return;
+            for (int i = 0; i < scope.Count; i++) if (scope[i] != null) UnityEngine.Object.Destroy(scope[i]);
+            scope = null;
+        }
+
         public static Material NewToon(Color color, float emissive = 0f, float outline = 0.02f)
         {
             var m = new Material(Toon);
+            if (scope != null) scope.Add(m);
             m.SetColor(BaseColorId, color);
             if (m.HasProperty("_Color")) m.SetColor("_Color", color);
             m.SetColor(EmissionId, emissive > 0f ? color * emissive : Color.black);
@@ -54,6 +66,7 @@ namespace ScrapCircuit.Game
         public static Material NewSprite(Texture tex, bool additive, int queue = 3000)
         {
             var m = new Material(additive ? SpriteAdd : Sprite);
+            if (scope != null) scope.Add(m);
             if (tex != null) m.mainTexture = tex;
             m.renderQueue = queue;
             return m;

@@ -52,6 +52,16 @@ namespace ScrapCircuit.Game
         {
             MenuStage.Hide();
             Runner = new MatchRunner(App, setup, Root);
+            SwallowHeld();
+        }
+
+        /// <summary>Called when the pause menu or another overlay closes.</summary>
+        public override void OnResume() { SwallowHeld(); }
+
+        void SwallowHeld()
+        {
+            App.Input.Players[0].SwallowHeld();
+            App.Input.Players[1].SwallowHeld();
         }
 
         public override void OnExit()

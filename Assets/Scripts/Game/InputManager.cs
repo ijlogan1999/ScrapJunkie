@@ -158,6 +158,8 @@ namespace ScrapCircuit.Game
             menu.Cancel = pressed[5];                    // M
             menu.Alt = pressed[6];                       // H
             menu.Start = pressed[8];
+            // Gamepad B / Circle always works as Back in menus, whatever M is bound to.
+            if (active && Pad != null && Mode != DeviceMode.KeyboardOnly && Pad.buttonEast.wasPressedThisFrame) menu.Cancel = true;
         }
 
         /// <summary>Current gameplay input bits (SOCD cleaned: left+right = neutral, up+down = up).</summary>
@@ -167,10 +169,21 @@ namespace ScrapCircuit.Game
             {
                 int b = 0;
                 for (int i = 0; i < 8; i++) if (held[i]) b |= ActionBits[i];
+                swallow &= b;          // a swallowed button comes back once it has been released
+                b &= ~swallow;
                 if ((b & (Btn.Left | Btn.Right)) == (Btn.Left | Btn.Right)) b &= ~(Btn.Left | Btn.Right);
                 if ((b & (Btn.Up | Btn.Down)) == (Btn.Up | Btn.Down)) b &= ~Btn.Down;
                 return b;
             }
+        }
+
+        int swallow;
+        /// <summary>Ignores the attack buttons that are held right now until they are released, so the press that
+        /// closed a menu does not also attack.</summary>
+        public void SwallowHeld()
+        {
+            swallow = 0;
+            for (int i = 4; i < 8; i++) if (held[i]) swallow |= ActionBits[i];
         }
 
         public bool Held(int action) { return held[action]; }
@@ -245,6 +258,19 @@ namespace ScrapCircuit.Game
             }
             pc.ApplyDevices();
             AutoAssign();
+        }
+
+        /// <summary>Cycles a player's device: keyboard + gamepad, keyboard only, then each connected gamepad alone.</summary>
+        public void CycleDevice(int player, int d)
+        {
+            var pads = Gamepad.all;
+            int options = 2 + pads.Count;
+            PlayerControls pc = Players[player];
+            int cur = pc.Mode == DeviceMode.Auto ? 0 : pc.Mode == DeviceMode.KeyboardOnly ? 1 : 2 + Mathf.Max(0, IndexOfPad(pc.Pad));
+            cur = (cur + d + options) % options;
+            if (cur == 0) Assign(player, DeviceMode.Auto, null);
+            else if (cur == 1) Assign(player, DeviceMode.KeyboardOnly, null);
+            else Assign(player, DeviceMode.GamepadOnly, pads[cur - 2]);
         }
 
         /// <summary>Short description of what a player is using, for UI.</summary>

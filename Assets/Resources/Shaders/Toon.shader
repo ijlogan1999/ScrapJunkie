@@ -7,7 +7,7 @@ Shader "ScrapCircuit/Toon"
     {
         _BaseColor ("Base Color", Color) = (1,1,1,1)
         _ShadeColor ("Shade Tint", Color) = (0.55,0.5,0.75,1)
-        _EmissionColor ("Emission (HDR)", Color) = (0,0,0,1)
+        [HDR] _EmissionColor ("Emission (HDR)", Color) = (0,0,0,1)
         _RimColor ("Rim Color", Color) = (1,1,1,1)
         _RimPower ("Rim Power", Range(0.5, 8)) = 3
         _RimStrength ("Rim Strength", Range(0, 1)) = 0.35
