@@ -1,0 +1,25 @@
+{
+ "name": "Fx_Mine",
+ "tris": 928,
+ "size": [
+  0.4277,
+  0.3784,
+  0.2803
+ ],
+ "height": 0.264,
+ "min_z": -0.0163,
+ "fbx_unit_scale_factor": 100.0,
+ "fbx_file_max_child_rot": 0.0,
+ "fbx_file_max_scale_dev": 0.0,
+ "reimport_max_child_rot_deg": 0.0,
+ "reimport_root_rot_deg": 90.0,
+ "reimport_root_scale": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "reimport_max_pivot_error_m": 0.0,
+ "reimport_tris": 928,
+ "errors": [],
+ "ok": true
+}

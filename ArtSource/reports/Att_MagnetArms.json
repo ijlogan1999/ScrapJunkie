@@ -1,0 +1,25 @@
+{
+ "name": "Att_MagnetArms",
+ "tris": 556,
+ "size": [
+  0.135,
+  0.355,
+  0.5189
+ ],
+ "height": 0.2689,
+ "min_z": -0.25,
+ "fbx_unit_scale_factor": 100.0,
+ "fbx_file_max_child_rot": 0.0,
+ "fbx_file_max_scale_dev": 0.0,
+ "reimport_max_child_rot_deg": 0.0,
+ "reimport_root_rot_deg": 90.0,
+ "reimport_root_scale": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "reimport_max_pivot_error_m": 0.0,
+ "reimport_tris": 556,
+ "errors": [],
+ "ok": true
+}
