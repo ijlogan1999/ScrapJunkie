@@ -254,6 +254,18 @@ class Model:
     def socket(self, name, pos, parent):
         self.sockets.append([name, Vector(pos), parent])
 
+    def mirror_chain(self, parent, chain):
+        """Mirror a list of *_L parts (each parented to the previous) to *_R, including their *_L sockets."""
+        out = []
+        for p in chain:
+            q = p.mirrored(p.name[:-1] + 'R', parent)
+            for name, pos, par in list(self.sockets):
+                if par is p and name.endswith('_L'):
+                    self.socket(name[:-1] + 'R', (-pos.x, pos.y, pos.z), q)
+            out.append(q)
+            parent = q
+        return out
+
     # ---------------------------------------------------------------- finish
     def _scale_all(self, f):
         for p in self.parts:
@@ -317,7 +329,7 @@ class Model:
         self.tris = tris
         return tris
 
-    def finish(self, height=None, side_from=-1, pose=None, extra_names=(), tri_budget=15000):
+    def finish(self, height=None, side_from=-1, pose=None, asym=(), tri_budget=15000):
         """Finalize, validate, save .blend, export FBX, render previews, re-import check."""
         tris = self.finalize(height)
         report = {'name': self.name, 'tris': tris}
@@ -327,7 +339,7 @@ class Model:
         report['min_z'] = round(lo.z, 4)
         errors = []
         if self.robot:
-            errors += validate_robot(height, tri_budget)
+            errors += validate_robot(height, tri_budget, asym)
         else:
             errors += validate_generic(tri_budget)
         expected = snapshot()
@@ -447,7 +459,7 @@ def validate_generic(tri_budget):
     return errs
 
 
-def validate_robot(height, tri_budget=15000):
+def validate_robot(height, tri_budget=15000, asym=()):
     errs = []
     objs = {o.name: o for o in bpy.context.scene.objects}
     for n, par in ROBOT_TREE.items():
@@ -501,7 +513,7 @@ def validate_robot(height, tri_budget=15000):
             errs.append('%s is not on -X (robot right)' % n)
     # mirrored pivots
     for n in ROBOT_TREE:
-        if n.endswith('_L') and n in objs and n[:-1] + 'R' in objs:
+        if n.endswith('_L') and n in objs and n[:-1] + 'R' in objs and n not in asym:
             a = objs[n].matrix_world.translation
             b = objs[n[:-1] + 'R'].matrix_world.translation
             if abs(a.x + b.x) > 1e-4 or abs(a.y - b.y) > 1e-4 or abs(a.z - b.z) > 1e-4:

@@ -1,0 +1,25 @@
+{
+ "name": "Glitch",
+ "tris": 4172,
+ "size": [
+  0.7737,
+  0.858,
+  1.8
+ ],
+ "height": 1.8,
+ "min_z": -0.0,
+ "fbx_unit_scale_factor": 100.0,
+ "fbx_file_max_child_rot": 0.0,
+ "fbx_file_max_scale_dev": 0.0,
+ "reimport_max_child_rot_deg": 0.0,
+ "reimport_root_rot_deg": 90.0,
+ "reimport_root_scale": [
+  1.0,
+  1.0,
+  1.0
+ ],
+ "reimport_max_pivot_error_m": 0.0,
+ "reimport_tris": 4172,
+ "errors": [],
+ "ok": true
+}
