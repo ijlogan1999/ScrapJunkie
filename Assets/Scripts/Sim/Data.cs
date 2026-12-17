@@ -118,6 +118,8 @@ namespace ScrapCircuit.Sim
         public int DashFFrames = 16, DashFSpeed = 140, DashBFrames = 18, DashBSpeed = 120;
         public int AirDashFrames = 12, AirDashSpeed = 150;
         public int BodyHalf = 380, StandW = 760, StandH = 1900, CrouchW = 800, CrouchH = 1200, AirW = 760, AirH = 1500;
+        /// <summary>CPU style hints: preferred distance (mm), aggression and zoning tendency (permille).</summary>
+        public int AiRange = 1800, AiAggro = 600, AiZone = 0;
         public int[] Slots = new int[(int)Slot.Count];
         public int[] AirSlots = new int[(int)Slot.Count];
         public int DroneActor = -1;

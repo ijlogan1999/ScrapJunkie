@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using ScrapCircuit.Sim;
+
+namespace ScrapCircuit.Headless
+{
+    /// <summary>
+    /// Headless CPU-vs-CPU match runner. Usage: dotnet run --project Tests/Headless -c Release -- [--quick] [--seeds N] [--mix hh,nn,he,eh,ee]
+    /// Exits non-zero on any crash, soft-lock or suspected infinite combo.
+    /// </summary>
+    public static class Program
+    {
+        public static readonly string[] Roster = { "volt", "crusher", "signal", "hive", "bulwark", "glitch" };
+
+        static string DataDir()
+        {
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets", "Resources", "Data"))) dir = dir.Parent;
+            if (dir == null) throw new InvalidOperationException("repo root not found");
+            return Path.Combine(dir.FullName, "Assets", "Resources", "Data");
+        }
+
+        public static GameData LoadData()
+        {
+            string d = DataDir();
+            return GameData.Load(File.ReadAllText(Path.Combine(d, "universal.json")), Roster.Select(r => File.ReadAllText(Path.Combine(d, r + ".json"))));
+        }
+
+        static Difficulty Diff(char c) { return c == 'e' ? Difficulty.Easy : c == 'n' ? Difficulty.Normal : Difficulty.Hard; }
+
+        sealed class Cell
+        {
+            public int Games, Wins0, Rounds, Timeouts, Draws, MaxHits, MaxDmg, MaxPm;
+            public long FightFrames;
+        }
+
+        public static int Main(string[] args)
+        {
+            bool quick = args.Contains("--quick");
+            int seeds = quick ? 1 : 4;
+            string[] mixes = quick ? new[] { "hh", "he" } : new[] { "hh", "nn", "ee", "he", "eh", "hn" };
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--seeds") seeds = int.Parse(args[i + 1]);
+                if (args[i] == "--mix") mixes = args[i + 1].Split(',');
+            }
+            var data = LoadData();
+            int n = Roster.Length;
+            var jobs = new List<(int a, int b, string mix, uint seed)>();
+            foreach (var mix in mixes)
+                for (int a = 0; a < n; a++)
+                    for (int b = 0; b < n; b++)
+                        for (int s = 0; s < seeds; s++)
+                            jobs.Add((a, b, mix, (uint)(1000 + s * 7919 + a * 131 + b * 17 + mix[0] * 3 + mix[1])));
+
+            var results = new MatchStats[jobs.Count];
+            var errors = new string[jobs.Count];
+            Parallel.For(0, jobs.Count, i =>
+            {
+                var j = jobs[i];
+                try { results[i] = AutoMatch.Run(data, j.a, j.b, Diff(j.mix[0]), Diff(j.mix[1]), j.seed); }
+                catch (Exception ex) { errors[i] = ex.ToString(); }
+            });
+
+            int crashes = 0, softlocks = 0, infinites = 0, cardTimeouts = 0;
+            var problems = new List<string>();
+            var picks = new Dictionary<string, int[]>();
+            foreach (var mix in mixes)
+            {
+                var cells = new Cell[n, n];
+                for (int i = 0; i < jobs.Count; i++)
+                {
+                    var j = jobs[i];
+                    if (j.mix != mix) continue;
+                    string tag = Roster[j.a] + " vs " + Roster[j.b] + " [" + mix + "] seed " + j.seed;
+                    if (errors[i] != null) { crashes++; problems.Add("CRASH " + tag + ": " + errors[i].Split('\n')[0]); continue; }
+                    var r = results[i];
+                    if (r.SoftLock != null) { softlocks++; problems.Add("SOFTLOCK " + tag + ": " + r.SoftLock); }
+                    if (r.MaxComboPermille > 600 || r.MaxComboHits > 25)
+                    { infinites++; problems.Add("COMBO " + tag + ": " + r.MaxComboHits + " hits, " + r.MaxComboDamage + " dmg (" + r.MaxComboPermille / 10 + "%)"); }
+                    cardTimeouts += r.CardTimeouts;
+                    var c = cells[j.a, j.b] ?? (cells[j.a, j.b] = new Cell());
+                    c.Games++; if (r.Winner == 0) c.Wins0++;
+                    c.Rounds += r.Rounds; c.Timeouts += r.Timeouts; c.Draws += r.Draws; c.FightFrames += r.FightFrames;
+                    c.MaxHits = Math.Max(c.MaxHits, r.MaxComboHits); c.MaxDmg = Math.Max(c.MaxDmg, r.MaxComboDamage); c.MaxPm = Math.Max(c.MaxPm, r.MaxComboPermille);
+                    for (int p = 0; p < 2; p++)
+                    {
+                        string robot = Roster[p == 0 ? j.a : j.b];
+                        if (!picks.ContainsKey(robot)) picks[robot] = new int[20];
+                        foreach (int card in r.Picks[p]) picks[robot][card >= 100 ? 15 + (card - 100) : card]++;
+                    }
+                }
+                Console.WriteLine();
+                Console.WriteLine("=== " + Name(mix[0]) + " (rows, P1) vs " + Name(mix[1]) + " (columns, P2): P1 win % | avg round s | time-outs | max combo hits/dmg%");
+                Console.Write("".PadRight(9));
+                for (int b = 0; b < n; b++) Console.Write(Roster[b].PadRight(22));
+                Console.WriteLine();
+                long allFight = 0; int allRounds = 0, allTimeouts = 0, allWins = 0, allGames = 0;
+                for (int a = 0; a < n; a++)
+                {
+                    Console.Write(Roster[a].PadRight(9));
+                    for (int b = 0; b < n; b++)
+                    {
+                        var c = cells[a, b];
+                        if (c == null || c.Games == 0) { Console.Write("-".PadRight(22)); continue; }
+                        string s = (c.Wins0 * 100 / c.Games).ToString().PadLeft(3) + "% " + (c.FightFrames / 60.0 / Math.Max(1, c.Rounds)).ToString("0").PadLeft(2) + "s t" + c.Timeouts + " c" + c.MaxHits + "/" + c.MaxPm / 10 + "%";
+                        Console.Write(s.PadRight(22));
+                        allFight += c.FightFrames; allRounds += c.Rounds; allTimeouts += c.Timeouts; allWins += c.Wins0; allGames += c.Games;
+                    }
+                    Console.WriteLine();
+                }
+                Console.WriteLine("    overall: P1 wins " + allWins * 100 / Math.Max(1, allGames) + "% of " + allGames + " matches, avg round " + (allFight / 60.0 / Math.Max(1, allRounds)).ToString("0.0") + " s, time-outs " + allTimeouts + "/" + allRounds + " rounds");
+                // per-robot win rate (both sides), mirror matches excluded
+                Console.Write("    win rate by robot: ");
+                for (int a = 0; a < n; a++)
+                {
+                    int w = 0, g = 0;
+                    for (int b = 0; b < n; b++)
+                    {
+                        if (a == b) continue;
+                        if (cells[a, b] != null) { w += cells[a, b].Wins0; g += cells[a, b].Games; }
+                        if (cells[b, a] != null) { w += cells[b, a].Games - cells[b, a].Wins0; g += cells[b, a].Games; }
+                    }
+                    Console.Write(Roster[a] + " " + w * 100 / Math.Max(1, g) + "%  ");
+                }
+                Console.WriteLine();
+            }
+
+            Console.WriteLine();
+            Console.WriteLine("=== Upgrade picks per robot (15 universal upgrades, then unlocks of Special 2/3/4)");
+            foreach (var kv in picks)
+            {
+                var parts = new List<string>();
+                for (int u = 0; u < 15; u++) if (kv.Value[u] > 0) parts.Add(((Upgrade)u) + ":" + kv.Value[u]);
+                for (int s = 2; s <= 4; s++) parts.Add("Sp" + s + ":" + kv.Value[15 + s]);
+                Console.WriteLine(kv.Key.PadRight(9) + string.Join(" ", parts));
+            }
+
+            Console.WriteLine();
+            foreach (var p in problems.Take(60)) Console.WriteLine(p);
+            Console.WriteLine("matches " + jobs.Count + ", crashes " + crashes + ", soft-locks " + softlocks + ", suspect combos " + infinites + ", card time-outs " + cardTimeouts);
+            return crashes + softlocks + infinites > 0 ? 1 : 0;
+        }
+
+        static string Name(char c) { return Diff(c).ToString(); }
+    }
+}

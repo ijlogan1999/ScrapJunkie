@@ -1,0 +1,46 @@
+{
+  "id": "glitch", "name": "GLITCH", "role": "Mix-up",
+  "health": 830, "walkF": 72, "walkB": 56, "jumpVy": 196, "jumpVx": 74, "gravity": 9,
+  "dashFFrames": 13, "dashFSpeed": 175, "dashBFrames": 14, "dashBSpeed": 160, "airDashFrames": 11, "airDashSpeed": 175,
+  "bodyHalf": 320, "standW": 640, "standH": 1700, "crouchW": 680, "crouchH": 1050, "airW": 640, "airH": 1350,
+  "aiRange": 1400, "aiAggro": 750, "aiZone": 0,
+
+  "moves": {
+    "5L": { "name": "Bit Flip", "anim": "bit_flip", "startup": 4, "active": 3, "recovery": 7, "damage": 24, "hitstun": 14, "blockstun": 10, "pushback": 40, "hitbox": [200, 1050, 700, 350] },
+    "5M": { "name": "Blade Slash", "anim": "blade_slash", "startup": 6, "active": 4, "recovery": 12, "damage": 44, "hitstun": 20, "blockstun": 14, "pushback": 60, "hitbox": [200, 900, 1000, 500] },
+    "5H": { "name": "Overflow", "anim": "overflow", "startup": 9, "active": 4, "recovery": 19, "damage": 74, "hitstun": 25, "blockstun": 17, "pushback": 90, "hitbox": [200, 700, 1100, 900] },
+    "2L": { "name": "Null Poke", "anim": "crouch_poke", "startup": 4, "active": 3, "recovery": 7, "damage": 20, "hitstun": 13, "blockstun": 9, "pushback": 35, "guard": "low", "hitbox": [200, 100, 720, 320] },
+    "2M": { "name": "Leg Sweep", "anim": "crouch_slash", "startup": 6, "active": 4, "recovery": 12, "damage": 42, "hitstun": 20, "blockstun": 13, "pushback": 55, "guard": "low", "hitbox": [200, 100, 1000, 380] },
+    "2H": { "name": "Stack Trace", "anim": "rising_blade", "startup": 8, "active": 5, "recovery": 21, "damage": 70, "hitstun": 25, "blockstun": 16, "pushback": 75, "hitbox": [100, 800, 750, 1400] },
+    "jL": { "name": "Air Bit", "anim": "air_poke", "startup": 4, "active": 8, "recovery": 4, "damage": 24, "hitstun": 13, "blockstun": 9, "pushback": 35, "hitbox": [100, -100, 650, 550] },
+    "jM": { "name": "Air Slash", "anim": "air_slash", "startup": 5, "active": 6, "recovery": 6, "damage": 44, "hitstun": 17, "blockstun": 12, "pushback": 45, "hitbox": [100, -250, 900, 700] },
+    "jH": { "name": "Crash Dive", "anim": "crash_dive", "startup": 7, "active": 7, "recovery": 8, "damage": 68, "hitstun": 21, "blockstun": 14, "pushback": 55, "hitbox": [100, -350, 900, 850] },
+
+    "throw": { "name": "Kernel Panic", "anim": "throw", "startup": 5, "active": 2, "recovery": 22, "damage": 100, "launch": [70, 95],
+               "throw": { "range": 1000, "techable": true, "hitFrame": 18, "recovery": 18 } },
+
+    "sp1": { "name": "Blink", "desc": "Short teleport. Hold back to blink away, otherwise blink through the opponent.", "anim": "blink", "startup": 7, "active": 1, "recovery": 11,
+             "invuln": [5, 10], "effects": [ { "frame": 8, "teleport": "dir", "dist": 2100 } ] },
+
+    "sp2": { "name": "Skull Splitter", "desc": "Fast overhead that must be blocked standing.", "anim": "overhead", "startup": 17, "active": 4, "recovery": 15,
+             "guard": "high", "damage": 80, "hitstun": 24, "blockstun": 15, "pushback": 60, "hitbox": [200, 700, 1050, 1300] },
+
+    "sp3": { "name": "Data Slide", "desc": "Sliding low that knocks down.", "anim": "slide", "startup": 7, "active": 12, "recovery": 17,
+             "guard": "low", "knockdown": true, "damage": 70, "hitstun": 22, "blockstun": 12, "pushback": 50,
+             "hitbox": [200, 0, 900, 400], "motion": [ { "frames": [4, 19], "vx": 130 } ] },
+
+    "sp4": { "name": "Fake-Out", "desc": "Cancel the startup of any of your attacks into a quick feint.", "anim": "feint", "startup": 1, "active": 1, "recovery": 7,
+             "feint": true, "meterGain": 0, "effects": [ { "frame": 1, "event": "feint" } ] },
+
+    "super": { "name": "Segfault Rush", "desc": "Teleporting slash rush from both sides.", "anim": "super", "startup": 6, "active": 28, "recovery": 30, "invuln": [1, 22],
+               "damage": 60, "hitstun": 26, "blockstun": 16, "pushback": 0, "juggle": 0,
+               "hitboxes": [
+                 { "frames": [8, 10],  "box": [-300, 300, 1600, 1500] },
+                 { "frames": [13, 15], "box": [-300, 300, 1600, 1500] },
+                 { "frames": [20, 22], "box": [-300, 300, 1600, 1500] },
+                 { "frames": [25, 27], "box": [-300, 300, 1600, 1500] },
+                 { "frames": [31, 34], "box": [-300, 300, 1700, 1600], "damage": 130, "pushback": 100, "launch": [110, 140] }
+               ],
+               "effects": [ { "frame": 7, "teleport": "behind", "dist": 750 }, { "frame": 18, "teleport": "behind", "dist": 750 }, { "frame": 29, "teleport": "behind", "dist": 750 } ] }
+  }
+}

@@ -3,6 +3,7 @@
   "health": 1000, "walkF": 55, "walkB": 42, "jumpVy": 190, "jumpVx": 62, "gravity": 8,
   "dashFFrames": 16, "dashFSpeed": 140, "dashBFrames": 18, "dashBSpeed": 120, "airDashFrames": 12, "airDashSpeed": 150,
   "bodyHalf": 380, "standW": 760, "standH": 1900, "crouchW": 800, "crouchH": 1200, "airW": 760, "airH": 1500,
+  "aiRange": 1900, "aiAggro": 600, "aiZone": 400,
 
   "actors": {
     "fireball": { "kind": "projectile", "visual": "fireball", "vx": 95, "life": 120, "max": 1, "hitbox": [-200, -200, 400, 400],

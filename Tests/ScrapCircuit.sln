@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScrapCircuit.Sim", "ScrapCi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ScrapCircuit.Tests", "ScrapCircuit.Tests\ScrapCircuit.Tests.csproj", "{5BEADC1D-6D6B-4658-84A3-438727B4F2C8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Headless", "Headless\Headless.csproj", "{95B8D653-8F9A-4338-9874-5276FFA2AC34}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,5 +26,9 @@ Global
 		{5BEADC1D-6D6B-4658-84A3-438727B4F2C8}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5BEADC1D-6D6B-4658-84A3-438727B4F2C8}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5BEADC1D-6D6B-4658-84A3-438727B4F2C8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{95B8D653-8F9A-4338-9874-5276FFA2AC34}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{95B8D653-8F9A-4338-9874-5276FFA2AC34}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{95B8D653-8F9A-4338-9874-5276FFA2AC34}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{95B8D653-8F9A-4338-9874-5276FFA2AC34}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

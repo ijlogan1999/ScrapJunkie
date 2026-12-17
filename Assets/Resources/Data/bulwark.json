@@ -1,0 +1,43 @@
+{
+  "id": "bulwark", "name": "BULWARK", "role": "Tank",
+  "health": 1550, "walkF": 38, "walkB": 28, "jumpVy": 168, "jumpVx": 42, "gravity": 8,
+  "dashFFrames": 22, "dashFSpeed": 100, "dashBFrames": 24, "dashBSpeed": 75, "airDashFrames": 12, "airDashSpeed": 115,
+  "bodyHalf": 580, "standW": 1180, "standH": 2200, "crouchW": 1220, "crouchH": 1500, "airW": 1180, "airH": 1700,
+  "aiRange": 1300, "aiAggro": 600, "aiZone": 0,
+
+  "moves": {
+    "5L": { "name": "Rivet Punch", "anim": "rivet_punch", "startup": 6, "active": 3, "recovery": 9, "damage": 42, "hitstun": 17, "blockstun": 12, "pushback": 50, "hitbox": [380, 1150, 850, 450] },
+    "5M": { "name": "Shield Shove", "anim": "shield_shove", "startup": 9, "active": 4, "recovery": 14, "damage": 66, "hitstun": 22, "blockstun": 17, "pushback": 75, "hitbox": [380, 800, 950, 1000] },
+    "5H": { "name": "Boiler Hammer", "anim": "boiler_hammer", "startup": 16, "active": 5, "recovery": 26, "armor": [4, 21, 1], "damage": 105, "hitstun": 28, "blockstun": 21, "pushback": 115, "hitbox": [380, 600, 1250, 1300] },
+    "2L": { "name": "Boot Tap", "anim": "crouch_punch", "startup": 7, "active": 3, "recovery": 11, "damage": 36, "hitstun": 16, "blockstun": 11, "pushback": 45, "guard": "low", "hitbox": [380, 100, 850, 400] },
+    "2M": { "name": "Plow Kick", "anim": "crouch_kick", "startup": 10, "active": 4, "recovery": 17, "damage": 66, "hitstun": 22, "blockstun": 15, "pushback": 65, "guard": "low", "hitbox": [380, 100, 1100, 450] },
+    "2H": { "name": "Chimney Blast", "anim": "chimney_blast", "startup": 14, "active": 6, "recovery": 26, "armor": [4, 20, 1], "damage": 110, "hitstun": 26, "blockstun": 19, "pushback": 85, "hitbox": [100, 1000, 1000, 1700] },
+    "jL": { "name": "Air Rivet", "anim": "air_punch", "startup": 7, "active": 8, "recovery": 4, "damage": 42, "hitstun": 15, "blockstun": 11, "pushback": 40, "hitbox": [150, -100, 850, 650] },
+    "jM": { "name": "Shield Drop", "anim": "air_shield", "startup": 8, "active": 7, "recovery": 6, "damage": 62, "hitstun": 18, "blockstun": 13, "pushback": 50, "hitbox": [100, -300, 950, 800] },
+    "jH": { "name": "Anvil Drop", "anim": "anvil_drop", "startup": 11, "active": 10, "recovery": 6, "armor": [3, 21, 1], "damage": 88, "hitstun": 22, "blockstun": 15, "pushback": 60, "hitbox": [-300, -400, 1200, 850] },
+
+    "throw": { "name": "Shield Slam", "anim": "throw", "startup": 5, "active": 2, "recovery": 24, "damage": 140, "launch": [70, 90],
+               "throw": { "range": 1250, "techable": true, "hitFrame": 22, "recovery": 22 } },
+
+    "sp1": { "name": "Shield Bash", "desc": "Advancing bash that smashes through projectiles.", "anim": "shield_bash", "startup": 11, "active": 5, "recovery": 17,
+             "projInvuln": [1, 16], "nullify": true, "damage": 90, "hitstun": 24, "blockstun": 20, "pushback": 100,
+             "hitbox": [200, 400, 1000, 1700], "motion": [ { "frames": [4, 15], "vx": 105 } ] },
+
+    "sp2": { "name": "Iron Charge", "desc": "Heavy charge with armor that absorbs two hits.", "anim": "iron_charge", "startup": 18, "active": 10, "recovery": 28,
+             "armor": [1, 28, 2], "damage": 140, "hitstun": 26, "blockstun": 18, "pushback": 110, "launch": [100, 100],
+             "hitbox": [200, 500, 1150, 1500], "motion": [ { "frames": [8, 28], "vx": 125 } ] },
+
+    "sp3": { "name": "Bastion Stance", "desc": "Counter stance. Get struck during it to retaliate with a huge blow.", "anim": "counter_stance", "startup": 3, "active": 24, "recovery": 22,
+             "counter": { "frames": [4, 27], "move": "counter_hit" } },
+    "counter_hit": { "name": "Bastion Breaker", "kind": "special", "anim": "counter_hit", "startup": 5, "active": 4, "recovery": 24,
+             "damage": 140, "hitstun": 24, "blockstun": 14, "pushback": 90, "launch": [90, 130], "hitbox": [0, 400, 1500, 1600] },
+
+    "sp4": { "name": "Steam Vent", "desc": "Burst of steam that shoves the opponent far away.", "anim": "steam_vent", "startup": 8, "active": 5, "recovery": 24,
+             "damage": 30, "hitstun": 18, "blockstun": 16, "pushback": 260, "pushbackBlock": 200, "nullify": true,
+             "hitbox": [-1200, 0, 2400, 2000], "effects": [ { "frame": 9, "event": "steam" } ] },
+
+    "super": { "name": "Fortress Breaker", "desc": "Armored mega punch that blasts the opponent off the wall.", "anim": "super", "startup": 12, "active": 6, "recovery": 40,
+               "armor": [1, 18, 3], "damage": 260, "hitstun": 30, "blockstun": 22, "pushback": 150, "launch": [140, 140], "wallBounce": true,
+               "hitbox": [200, 500, 1500, 1600], "motion": [ { "frames": [3, 14], "vx": 140 } ] }
+  }
+}

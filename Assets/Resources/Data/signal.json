@@ -1,0 +1,53 @@
+{
+  "id": "signal", "name": "SIGNAL", "role": "Zoner",
+  "health": 950, "walkF": 50, "walkB": 46, "jumpVy": 186, "jumpVx": 58, "gravity": 8,
+  "dashFFrames": 16, "dashFSpeed": 125, "dashBFrames": 16, "dashBSpeed": 140, "airDashFrames": 12, "airDashSpeed": 150,
+  "bodyHalf": 330, "standW": 660, "standH": 2000, "crouchW": 700, "crouchH": 1250, "airW": 660, "airH": 1550,
+  "aiRange": 4600, "aiAggro": 250, "aiZone": 800,
+
+  "actors": {
+    "laser":     { "kind": "projectile", "visual": "laser", "vx": 170, "life": 80, "max": 1, "hitbox": [-350, -120, 700, 240],
+                   "damage": 65, "hitstun": 20, "blockstun": 16, "pushback": 70 },
+    "arc_shot":  { "kind": "arc", "visual": "arc_shot", "vx": 78, "vy": 150, "gravity": 7, "life": 200, "max": 1, "hitbox": [-180, -180, 360, 360],
+                   "damage": 60, "hitstun": 20, "blockstun": 14, "pushback": 45, "explodeActor": "arc_boom" },
+    "arc_boom":  { "kind": "explosion", "visual": "small_explosion", "startup": 1, "active": 4, "life": 14, "hitbox": [-450, 0, 900, 900],
+                   "damage": 60, "hitstun": 22, "blockstun": 14, "pushback": 60 },
+    "mine":      { "kind": "mine", "visual": "mine", "life": 600, "max": 1, "armTime": 40, "triggerRange": 550, "fuse": 10, "explodeActor": "mine_boom" },
+    "mine_boom": { "kind": "explosion", "visual": "mine_explosion", "startup": 1, "active": 4, "life": 16, "hitbox": [-750, 0, 1500, 1500],
+                   "damage": 95, "hitstun": 24, "blockstun": 16, "pushback": 90, "launch": [60, 140] },
+    "sweep_low": { "kind": "beam", "visual": "sweep_beam", "life": 20, "hits": 3, "hitInterval": 5, "hitbox": [0, -500, 14000, 1000],
+                   "damage": 60, "hitstun": 26, "blockstun": 18, "pushback": 25, "level": 4, "juggle": 0 },
+    "sweep_high": { "kind": "beam", "visual": "sweep_beam", "life": 24, "hits": 3, "hitInterval": 6, "hitbox": [0, -700, 14000, 1400],
+                   "damage": 70, "hitstun": 22, "blockstun": 18, "pushback": 40, "level": 4, "launch": [70, 110], "juggle": 0 }
+  },
+
+  "moves": {
+    "5L": { "name": "Antenna Flick", "anim": "flick", "startup": 6, "active": 3, "recovery": 10, "damage": 25, "hitstun": 14, "blockstun": 10, "pushback": 55, "hitbox": [250, 1200, 750, 350] },
+    "5M": { "name": "Barrel Poke", "anim": "barrel_poke", "startup": 8, "active": 4, "recovery": 14, "damage": 50, "hitstun": 19, "blockstun": 14, "pushback": 80, "hitbox": [250, 1100, 1200, 350] },
+    "5H": { "name": "Dish Swing", "anim": "dish_swing", "startup": 13, "active": 4, "recovery": 24, "damage": 75, "hitstun": 24, "blockstun": 18, "pushback": 150, "hitbox": [250, 900, 1150, 800] },
+    "2L": { "name": "Toe Tap", "anim": "crouch_flick", "startup": 6, "active": 3, "recovery": 10, "damage": 22, "hitstun": 13, "blockstun": 10, "pushback": 50, "guard": "low", "hitbox": [250, 100, 750, 350] },
+    "2M": { "name": "Tripwire", "anim": "crouch_poke", "startup": 9, "active": 4, "recovery": 15, "damage": 40, "hitstun": 19, "blockstun": 13, "pushback": 70, "guard": "low", "hitbox": [250, 100, 1150, 350] },
+    "2H": { "name": "Uplink", "anim": "uplink", "startup": 11, "active": 5, "recovery": 24, "damage": 65, "hitstun": 24, "blockstun": 16, "pushback": 90, "hitbox": [150, 1000, 800, 1500] },
+    "jL": { "name": "Air Flick", "anim": "air_flick", "startup": 6, "active": 7, "recovery": 5, "damage": 25, "hitstun": 13, "blockstun": 10, "pushback": 40, "hitbox": [100, -100, 700, 550] },
+    "jM": { "name": "Air Poke", "anim": "air_poke", "startup": 8, "active": 6, "recovery": 6, "damage": 42, "hitstun": 16, "blockstun": 12, "pushback": 50, "hitbox": [150, -150, 950, 500] },
+    "jH": { "name": "Dish Drop", "anim": "air_dish", "startup": 10, "active": 6, "recovery": 8, "damage": 65, "hitstun": 20, "blockstun": 14, "pushback": 60, "hitbox": [100, -350, 900, 800] },
+
+    "throw": { "name": "Static Fling", "anim": "throw", "startup": 5, "active": 2, "recovery": 24, "damage": 105, "launch": [110, 90],
+               "throw": { "range": 950, "techable": true, "hitFrame": 20, "recovery": 20 } },
+
+    "sp1": { "name": "Signal Beam", "desc": "Fast straight laser.", "anim": "laser_shot", "startup": 11, "active": 1, "recovery": 23,
+             "effects": [ { "frame": 13, "spawn": "laser", "x": 900, "y": 1250 } ] },
+
+    "sp2": { "name": "Skyfall Arc", "desc": "Lobbed shot that drops on distant or jumping opponents.", "anim": "arc_shot", "startup": 14, "active": 1, "recovery": 28,
+             "effects": [ { "frame": 15, "spawn": "arc_shot", "x": 600, "y": 1700 } ] },
+
+    "sp3": { "name": "Proximity Mine", "desc": "Plant a mine that explodes when the opponent gets close.", "anim": "plant_mine", "startup": 16, "active": 1, "recovery": 22,
+             "effects": [ { "frame": 17, "spawn": "mine", "x": 1300, "y": 0 } ] },
+
+    "sp4": { "name": "Phase Shift", "desc": "Teleport backward to make space.", "anim": "teleport", "startup": 8, "active": 1, "recovery": 14,
+             "invuln": [6, 12], "effects": [ { "frame": 9, "teleport": "rel", "dist": -3200 } ] },
+
+    "super": { "name": "Orbital Sweep", "desc": "Full-screen laser that sweeps from the floor to the sky.", "anim": "super", "startup": 8, "active": 40, "recovery": 26, "invuln": [1, 10],
+               "effects": [ { "frame": 9, "spawn": "sweep_low", "x": 500, "y": 500 }, { "frame": 26, "spawn": "sweep_high", "x": 500, "y": 1500 } ] }
+  }
+}

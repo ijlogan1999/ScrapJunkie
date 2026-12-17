@@ -1,0 +1,43 @@
+{
+  "id": "crusher", "name": "CRUSHER", "role": "Grappler",
+  "health": 1250, "walkF": 40, "walkB": 30, "jumpVy": 176, "jumpVx": 48, "gravity": 8,
+  "dashFFrames": 20, "dashFSpeed": 115, "dashBFrames": 22, "dashBSpeed": 85, "airDashFrames": 12, "airDashSpeed": 125,
+  "bodyHalf": 540, "standW": 1100, "standH": 2250, "crouchW": 1150, "crouchH": 1500, "airW": 1100, "airH": 1700,
+  "aiRange": 1000, "aiAggro": 800, "aiZone": 0,
+
+  "moves": {
+    "5L": { "name": "Claw Jab", "anim": "claw_jab", "startup": 6, "active": 3, "recovery": 9, "damage": 40, "hitstun": 16, "blockstun": 12, "pushback": 45, "hitbox": [350, 1250, 900, 400] },
+    "5M": { "name": "Vice Hook", "anim": "claw_hook", "startup": 9, "active": 4, "recovery": 14, "damage": 70, "hitstun": 22, "blockstun": 16, "pushback": 65, "hitbox": [350, 1050, 1100, 550] },
+    "5H": { "name": "Piston Smash", "anim": "piston_smash", "startup": 14, "active": 5, "recovery": 24, "damage": 115, "hitstun": 28, "blockstun": 20, "pushback": 105, "hitbox": [350, 700, 1250, 1100] },
+    "2L": { "name": "Ankle Pinch", "anim": "crouch_claw", "startup": 6, "active": 3, "recovery": 10, "damage": 35, "hitstun": 15, "blockstun": 11, "pushback": 40, "guard": "low", "hitbox": [350, 100, 900, 400] },
+    "2M": { "name": "Scrap Sweep", "anim": "crouch_sweep", "startup": 9, "active": 4, "recovery": 16, "damage": 65, "hitstun": 22, "blockstun": 15, "pushback": 60, "guard": "low", "hitbox": [350, 100, 1150, 450] },
+    "2H": { "name": "Crane Lift", "anim": "crane_lift", "startup": 12, "active": 5, "recovery": 24, "damage": 100, "hitstun": 26, "blockstun": 18, "pushback": 80, "hitbox": [200, 1000, 950, 1700] },
+    "jL": { "name": "Air Pinch", "anim": "air_claw", "startup": 6, "active": 8, "recovery": 4, "damage": 40, "hitstun": 15, "blockstun": 11, "pushback": 40, "hitbox": [150, -100, 850, 650] },
+    "jM": { "name": "Knee Drop", "anim": "air_knee", "startup": 7, "active": 7, "recovery": 6, "damage": 65, "hitstun": 18, "blockstun": 13, "pushback": 50, "hitbox": [100, -250, 900, 750] },
+    "jH": { "name": "Body Splash", "anim": "body_splash", "startup": 10, "active": 10, "recovery": 6, "damage": 100, "hitstun": 22, "blockstun": 15, "pushback": 60, "hitbox": [-450, -350, 1300, 800] },
+
+    "throw": { "name": "Trash Toss", "anim": "throw", "startup": 5, "active": 2, "recovery": 24, "damage": 180, "launch": [80, 100],
+               "throw": { "range": 1250, "techable": true, "hitFrame": 24, "recovery": 22 } },
+
+    "sp1": { "name": "Scrap Compactor", "desc": "Command grab. Cannot be blocked or teched.", "anim": "compactor", "startup": 7, "active": 3, "recovery": 32,
+             "damage": 240, "launch": [40, 130],
+             "throw": { "range": 1350, "techable": false, "hitFrame": 36, "recovery": 26 } },
+
+    "sp2": { "name": "Freight Train", "desc": "Running grab that chases the opponent down.", "anim": "running_grab", "startup": 14, "active": 22, "recovery": 30,
+             "damage": 200, "launch": [90, 110],
+             "throw": { "range": 1150, "techable": false, "hitFrame": 30, "recovery": 26 },
+             "motion": [ { "frames": [8, 36], "vx": 115 } ] },
+
+    "sp3": { "name": "Bulldozer", "desc": "Armored shoulder charge that plows through one hit.", "anim": "bulldozer", "startup": 16, "active": 8, "recovery": 26,
+             "armor": [3, 24, 1], "damage": 120, "hitstun": 26, "blockstun": 18, "pushback": 100, "launch": [90, 95],
+             "hitbox": [200, 600, 1100, 1300], "motion": [ { "frames": [6, 24], "vx": 120 } ] },
+
+    "sp4": { "name": "Quake Slam", "desc": "Ground slam that hits low on both sides and launches.", "anim": "quake_slam", "startup": 18, "active": 4, "recovery": 30,
+             "damage": 100, "hitstun": 24, "blockstun": 16, "pushback": 90, "guard": "low", "launch": [20, 150], "juggle": 3,
+             "hitbox": [-1300, 0, 2900, 500], "effects": [ { "frame": 19, "event": "quake" } ] },
+
+    "super": { "name": "Junkyard Piledriver", "desc": "Instant super grab for massive damage.", "anim": "super", "startup": 0, "active": 3, "recovery": 50,
+               "damage": 380, "launch": [30, 170],
+               "throw": { "range": 1300, "techable": false, "hitFrame": 54, "recovery": 40 } }
+  }
+}
