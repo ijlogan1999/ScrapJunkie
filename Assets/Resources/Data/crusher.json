@@ -1,12 +1,12 @@
 {
   "id": "crusher", "name": "CRUSHER", "role": "Grappler",
-  "health": 1250, "walkF": 40, "walkB": 30, "jumpVy": 176, "jumpVx": 48, "gravity": 8,
+  "health": 1320, "walkF": 42, "walkB": 30, "jumpVy": 176, "jumpVx": 48, "gravity": 8,
   "dashFFrames": 20, "dashFSpeed": 115, "dashBFrames": 22, "dashBSpeed": 85, "airDashFrames": 12, "airDashSpeed": 125,
   "bodyHalf": 540, "standW": 1100, "standH": 2250, "crouchW": 1150, "crouchH": 1500, "airW": 1100, "airH": 1700,
   "aiRange": 1000, "aiAggro": 800, "aiZone": 0,
 
   "moves": {
-    "5L": { "name": "Claw Jab", "anim": "claw_jab", "startup": 6, "active": 3, "recovery": 9, "damage": 40, "hitstun": 16, "blockstun": 12, "pushback": 45, "hitbox": [350, 1250, 900, 400] },
+    "5L": { "name": "Claw Jab", "anim": "claw_jab", "startup": 5, "active": 3, "recovery": 9, "damage": 40, "hitstun": 16, "blockstun": 12, "pushback": 45, "hitbox": [350, 1250, 900, 400] },
     "5M": { "name": "Vice Hook", "anim": "claw_hook", "startup": 9, "active": 4, "recovery": 14, "damage": 70, "hitstun": 22, "blockstun": 16, "pushback": 65, "hitbox": [350, 1050, 1100, 550] },
     "5H": { "name": "Piston Smash", "anim": "piston_smash", "startup": 14, "active": 5, "recovery": 24, "damage": 115, "hitstun": 28, "blockstun": 20, "pushback": 105, "hitbox": [350, 700, 1250, 1100] },
     "2L": { "name": "Ankle Pinch", "anim": "crouch_claw", "startup": 6, "active": 3, "recovery": 10, "damage": 35, "hitstun": 15, "blockstun": 11, "pushback": 40, "guard": "low", "hitbox": [350, 100, 900, 400] },
@@ -19,9 +19,9 @@
     "throw": { "name": "Trash Toss", "anim": "throw", "startup": 5, "active": 2, "recovery": 24, "damage": 180, "launch": [80, 100],
                "throw": { "range": 1250, "techable": true, "hitFrame": 24, "recovery": 22 } },
 
-    "sp1": { "name": "Scrap Compactor", "desc": "Command grab. Cannot be blocked or teched.", "anim": "compactor", "startup": 7, "active": 3, "recovery": 32,
+    "sp1": { "name": "Scrap Compactor", "desc": "Command grab. Cannot be blocked or teched.", "anim": "compactor", "startup": 6, "active": 3, "recovery": 30,
              "damage": 240, "launch": [40, 130],
-             "throw": { "range": 1350, "techable": false, "hitFrame": 36, "recovery": 26 } },
+             "throw": { "range": 1450, "techable": false, "hitFrame": 36, "recovery": 26 } },
 
     "sp2": { "name": "Freight Train", "desc": "Running grab that chases the opponent down.", "anim": "running_grab", "startup": 14, "active": 22, "recovery": 30,
              "damage": 200, "launch": [90, 110],

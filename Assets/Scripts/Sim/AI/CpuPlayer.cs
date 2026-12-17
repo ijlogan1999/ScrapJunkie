@@ -401,6 +401,7 @@ namespace ScrapCircuit.Sim
         /// 6 push, 7 overhead, 8 low strike (slides and ground slams), 9 command grab, 10 advancing strike, 11 feint, 12 invulnerable strike. -1 if none.</summary>
         int FindSpecial(GameSim sim, int trait)
         {
+            int found = -1, count = 0;
             for (Slot s = Slot.Sp1; s <= Slot.Sp4; s++)
             {
                 int idx = Usable(sim, s, false);
@@ -423,9 +424,10 @@ namespace ScrapCircuit.Sim
                     case 12: ok = mi.Strike && mi.Invuln; break;
                     case 13: ok = mi.Proj && mi.SpawnKind == (int)ActorKind.Arc; break;
                 }
-                if (ok) return (int)s;
+                // several specials can share a trait (e.g. two advancing strikes): pick one at random
+                if (ok && (++count == 1 || Rand(count) == 0)) found = (int)s;
             }
-            return -1;
+            return found;
         }
 
         // ---------------------------------------------------------------- actors
@@ -583,7 +585,7 @@ namespace ScrapCircuit.Sim
 
         int AirLogic(GameSim sim, ref FighterState me, ref FighterState op, int dist, int need)
         {
-            if (me.State == FState.Air && airPlan == 1 && me.Has(Upgrade.RocketBoosters) && !me.AirDashUsed && dist > 2600 && me.Vy < 40 && me.Vy > -40 && Roll(60))
+            if (me.State == FState.Air && airPlan == 1 && me.Has(Upgrade.RocketBoosters) && !me.AirDashUsed && dist > 1700 && me.Vy < 60 && me.Vy > -20)
             { Press(Btn.M | Btn.H, Fwd); return Pop(); }
             if (airPlan != 1) return 0;
             Slot s = dist < 1100 && Roll(30) ? Slot.JM : Slot.JH;
@@ -673,6 +675,7 @@ namespace ScrapCircuit.Sim
                 if (!cornered) { Add(ActDashB, 250); Add(ActWalkB, 300); Add(ActJumpB, 120); }
                 else { Add(ActJumpF, 200); int bl = FindSpecial(sim, 4); if (bl >= 0) Add(bl, 300); }
             }
+            if (Usable(sim, Slot.Emp, false) >= 0 && dist < 1500 && !crowded) Add((int)Slot.Emp, me.Health < op.Health ? 110 : 50);
             int push2 = FindSpecial(sim, 6);
             if (push2 >= 0 && dist < 1400 && zone <= 300) Add(push2, 60);
 
@@ -692,7 +695,7 @@ namespace ScrapCircuit.Sim
             if (oppThrowable && op.ThrowProtect == 0)
             {
                 int th = Usable(sim, Slot.Throw, false);
-                if (th >= 0 && dist <= tab.Moves[th].Reach - 60) Add((int)Slot.Throw, (oppBlocked > 0 ? 350 : 120) + aggro / 5);
+                if (th >= 0 && dist <= tab.Moves[th].Reach - 60) Add((int)Slot.Throw, (oppBlocked > 0 ? 420 : 190) + aggro / 4);
                 int cg = FindSpecial(sim, 9);
                 if (cg >= 0)
                 {
@@ -705,7 +708,11 @@ namespace ScrapCircuit.Sim
             int oh = FindSpecial(sim, 7);
             if (oh >= 0 && tab.Moves[Usable(sim, (Slot)oh, false)].Reach >= need) Add(oh, 120 + aggro / 4 + (oppBlocked > 0 ? 150 : 0));
             int lo = FindSpecial(sim, 8);
-            if (lo >= 0 && tab.Moves[Usable(sim, (Slot)lo, false)].Reach >= need && dist > 900) Add(lo, 120 + aggro / 4);
+            if (lo >= 0 && tab.Moves[Usable(sim, (Slot)lo, false)].Reach >= need)
+            {
+                bool slam = tab.Moves[Usable(sim, (Slot)lo, false)].Behind;      // slow ground slams are a rare surprise, slides a staple
+                if (slam) Add(lo, 45); else if (dist > 900) Add(lo, 120 + aggro / 4);
+            }
             int adv = FindSpecial(sim, 10);
             if (adv >= 0)
             {
@@ -727,6 +734,7 @@ namespace ScrapCircuit.Sim
                 Add(ActWalkF, far);
                 if (dist > 2600) Add(ActDashF, far / 2);
                 if (dist > 1500 && dist < 3400) Add(ActJumpF, 60 + aggro / 5);
+                if (dist >= 3400 && me.Has(Upgrade.RocketBoosters)) Add(ActJumpF, 150 + aggro / 4);     // jump + air dash covers the gap
             }
             else if (dist < want - 600 && zone > 300) { Add(ActWalkB, 300); Add(ActDashB, 120); }
             else

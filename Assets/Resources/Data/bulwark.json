@@ -8,10 +8,10 @@
   "moves": {
     "5L": { "name": "Rivet Punch", "anim": "rivet_punch", "startup": 6, "active": 3, "recovery": 9, "damage": 42, "hitstun": 17, "blockstun": 12, "pushback": 50, "hitbox": [380, 1150, 850, 450] },
     "5M": { "name": "Shield Shove", "anim": "shield_shove", "startup": 9, "active": 4, "recovery": 14, "damage": 66, "hitstun": 22, "blockstun": 17, "pushback": 75, "hitbox": [380, 800, 950, 1000] },
-    "5H": { "name": "Boiler Hammer", "anim": "boiler_hammer", "startup": 16, "active": 5, "recovery": 26, "armor": [4, 21, 1], "damage": 105, "hitstun": 28, "blockstun": 21, "pushback": 115, "hitbox": [380, 600, 1250, 1300] },
+    "5H": { "name": "Boiler Hammer", "anim": "boiler_hammer", "startup": 16, "active": 5, "recovery": 26, "armor": [4, 21, 1], "damage": 100, "hitstun": 28, "blockstun": 21, "pushback": 115, "hitbox": [380, 600, 1250, 1300] },
     "2L": { "name": "Boot Tap", "anim": "crouch_punch", "startup": 7, "active": 3, "recovery": 11, "damage": 36, "hitstun": 16, "blockstun": 11, "pushback": 45, "guard": "low", "hitbox": [380, 100, 850, 400] },
     "2M": { "name": "Plow Kick", "anim": "crouch_kick", "startup": 10, "active": 4, "recovery": 17, "damage": 66, "hitstun": 22, "blockstun": 15, "pushback": 65, "guard": "low", "hitbox": [380, 100, 1100, 450] },
-    "2H": { "name": "Chimney Blast", "anim": "chimney_blast", "startup": 14, "active": 6, "recovery": 26, "armor": [4, 20, 1], "damage": 110, "hitstun": 26, "blockstun": 19, "pushback": 85, "hitbox": [100, 1000, 1000, 1700] },
+    "2H": { "name": "Chimney Blast", "anim": "chimney_blast", "startup": 14, "active": 6, "recovery": 26, "armor": [4, 20, 1], "damage": 100, "hitstun": 26, "blockstun": 19, "pushback": 85, "hitbox": [100, 1000, 1000, 1700] },
     "jL": { "name": "Air Rivet", "anim": "air_punch", "startup": 7, "active": 8, "recovery": 4, "damage": 42, "hitstun": 15, "blockstun": 11, "pushback": 40, "hitbox": [150, -100, 850, 650] },
     "jM": { "name": "Shield Drop", "anim": "air_shield", "startup": 8, "active": 7, "recovery": 6, "damage": 62, "hitstun": 18, "blockstun": 13, "pushback": 50, "hitbox": [100, -300, 950, 800] },
     "jH": { "name": "Anvil Drop", "anim": "anvil_drop", "startup": 11, "active": 10, "recovery": 6, "armor": [3, 21, 1], "damage": 88, "hitstun": 22, "blockstun": 15, "pushback": 60, "hitbox": [-300, -400, 1200, 850] },
@@ -24,13 +24,13 @@
              "hitbox": [200, 400, 1000, 1700], "motion": [ { "frames": [4, 15], "vx": 105 } ] },
 
     "sp2": { "name": "Iron Charge", "desc": "Heavy charge with armor that absorbs two hits.", "anim": "iron_charge", "startup": 18, "active": 10, "recovery": 28,
-             "armor": [1, 28, 2], "damage": 140, "hitstun": 26, "blockstun": 18, "pushback": 110, "launch": [100, 100],
+             "armor": [1, 28, 2], "damage": 125, "hitstun": 26, "blockstun": 18, "pushback": 110, "launch": [100, 100],
              "hitbox": [200, 500, 1150, 1500], "motion": [ { "frames": [8, 28], "vx": 125 } ] },
 
     "sp3": { "name": "Bastion Stance", "desc": "Counter stance. Get struck during it to retaliate with a huge blow.", "anim": "counter_stance", "startup": 3, "active": 24, "recovery": 22,
              "counter": { "frames": [4, 27], "move": "counter_hit" } },
     "counter_hit": { "name": "Bastion Breaker", "kind": "special", "anim": "counter_hit", "startup": 5, "active": 4, "recovery": 24,
-             "damage": 140, "hitstun": 24, "blockstun": 14, "pushback": 90, "launch": [90, 130], "hitbox": [0, 400, 1500, 1600] },
+             "damage": 125, "hitstun": 24, "blockstun": 14, "pushback": 90, "launch": [90, 130], "hitbox": [0, 400, 1500, 1600] },
 
     "sp4": { "name": "Steam Vent", "desc": "Burst of steam that shoves the opponent far away.", "anim": "steam_vent", "startup": 8, "active": 5, "recovery": 24,
              "damage": 30, "hitstun": 18, "blockstun": 16, "pushback": 260, "pushbackBlock": 200, "nullify": true,

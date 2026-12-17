@@ -140,6 +140,13 @@ namespace ScrapCircuit.Headless
             }
 
             Console.WriteLine();
+            Console.WriteLine("=== Move usage per match (all difficulties, both players)");
+            var uses = new long[(int)Slot.Count]; long airDashes = 0, parries = 0, techs = 0; int ok = 0;
+            foreach (var r in results) { if (r == null) continue; ok++; for (int i = 0; i < uses.Length; i++) uses[i] += r.SlotUses[i]; airDashes += r.AirDashes; parries += r.Parries; techs += r.Techs; }
+            var line = new List<string>();
+            for (int i = 0; i < uses.Length; i++) line.Add(GameData.SlotNames[i] + " " + (uses[i] / (double)Math.Max(1, ok)).ToString("0.0"));
+            Console.WriteLine(string.Join("  ", line) + "  airdash " + (airDashes / (double)Math.Max(1, ok)).ToString("0.0") + "  parry-success " + (parries / (double)Math.Max(1, ok)).ToString("0.0") + "  tech " + (techs / (double)Math.Max(1, ok)).ToString("0.0"));
+            Console.WriteLine();
             foreach (var p in problems.Take(60)) Console.WriteLine(p);
             Console.WriteLine("matches " + jobs.Count + ", crashes " + crashes + ", soft-locks " + softlocks + ", suspect combos " + infinites + ", card time-outs " + cardTimeouts);
             return crashes + softlocks + infinites > 0 ? 1 : 0;

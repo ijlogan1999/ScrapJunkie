@@ -170,6 +170,32 @@ namespace ScrapCircuit.Tests
         }
 
         [Fact]
+        public void CpuUsesUpgradeMoves()
+        {
+            var used = new HashSet<string>();
+            for (uint s = 0; s < 8; s++)
+            {
+                var sim = new GameSim(Data, new MatchConfig { Robot0 = (int)(s % 6), Robot1 = (int)((s + 3) % 6), Seed = 40 + s });
+                foreach (Upgrade u in new[] { Upgrade.RocketBoosters, Upgrade.GrappleClaw, Upgrade.EmpBurst, Upgrade.ShockwaveStomp, Upgrade.Turret, Upgrade.ChainLink })
+                    sim.SetUpgrade(0, u, true);
+                var a = new CpuPlayer(Data, 0, Difficulty.Hard, 31 + s);
+                var b = new CpuPlayer(Data, 1, Difficulty.Normal, 32 + s);
+                for (int f = 0; f < 150000 && sim.S.M.Phase != Phase.MatchEnd; f++)
+                {
+                    sim.Step(a.Think(sim), b.Think(sim));
+                    foreach (var e in sim.Events)
+                    {
+                        if (e.Player != 0) continue;
+                        if (e.Type == EventType.MoveStart) used.Add(Data.Moves[e.A].SlotName);
+                        if (e.Type == EventType.AirDash) used.Add("airdash");
+                    }
+                }
+            }
+            foreach (string slot in new[] { "emp", "grapple", "stomp", "turret", "chain4", "airdash" })
+                Assert.True(used.Contains(slot), "CPU never used " + slot);
+        }
+
+        [Fact]
         public void CpuUsesItsToolkit()
         {
             // Over a batch of matches every robot's CPU uses all four specials, its super and throws.

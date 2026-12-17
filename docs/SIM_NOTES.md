@@ -164,3 +164,30 @@ on the way; 45-frame rebuild), swap (trade places). A destroyed drone rebuilds a
 ### universal.json
 `tuning` (any field of `Tuning` in Data.cs), `actors`, `moves`, `upgrades` (15 entries: id = Upgrade enum name,
 name, category move/combo/wild, input, desc, downside).
+
+## Roster data (milestone 3)
+Canonical robot order for `GameData.Load` everywhere: `volt, crusher, signal, hive, bulwark, glitch`.
+Files: `Assets/Resources/Data/<id>.json`. Animation clip names, actor visuals and custom events are listed in
+`docs/ANIM_LIST.md`. Robot files may also set CPU style hints: `aiRange` (preferred distance, mm), `aiAggro` and
+`aiZone` (permille); they are read by the CPU only and never by the simulation.
+- A move with `"startup": 0` is active on the frame it is pressed (Crusher's super grab connects before the super
+  freeze, so it cannot be jumped after the flash).
+- Hive: the drone fires `sting` on its own every 60 frames while hovering; S with a drone out repositions it.
+- Self-Destruct/Overclock etc. are unchanged from the notes above.
+
+## CPU AI (milestone 5) — `Assets/Scripts/Sim/AI`
+- `CpuPlayer(GameData data, int player, Difficulty level, uint seed)`; `Difficulty { Easy, Normal, Hard }`.
+- Every frame, before `GameSim.Step`: `InputFrame input = cpu.Think(sim);`. Call it in every phase: it also moves the
+  card cursor and confirms during `Phase.CardPick` (it never lets the 15 s timer run out), and returns nothing in
+  intros and round ends. `cpu.PickCard(sim)` exposes the card choice (offer index) for UI hints.
+- Snapshots: `cpu.Clone()` (all AI state is inside the object; keep the clone next to the `GameState` snapshot).
+- Fairness: it reads only `sim.S` (public state) and `GameData`, never `GameSim.In` or the input history, and sees the
+  opponent's state/move through a reaction-delay buffer (Easy 24f, Normal 14f, Hard 8f). Per-difficulty chances
+  control blocking, correct high/low guard, anti-airs, punishes, combos, throw techs, parries and hesitation.
+- `AiTables`/`MoveInfo` derive what each move is good for from its frame data (reach, startup, guard type, projectile,
+  throw, armor, invulnerability, teleport, drone command...), so new robots and retuned moves need no AI changes.
+- `AutoMatch.Run(data, robot0, robot1, d0, d1, seed, roundsToWin, frameCap)` plays a whole CPU-vs-CPU match and returns
+  `MatchStats` (winner, rounds, time-outs, longest combo, soft-lock reason, card picks, move usage).
+- Headless runner: `dotnet run --project Tests/Headless -c Release -- [--quick] [--seeds N] [--mix hh,nn,ee,he,eh,hn]`
+  prints win-rate tables for all 36 pairings and exits non-zero on a crash, soft-lock, a combo over 25 hits or a
+  combo over 60% of the victim's health (the victim's own Overclock penalty is not counted).

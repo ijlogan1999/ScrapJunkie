@@ -10,7 +10,8 @@ namespace ScrapCircuit.Sim
         public int[] Wins = new int[2];
         public string SoftLock;                  // null when the match ran cleanly
         public List<int>[] Picks = { new List<int>(), new List<int>() };
-        public int CardTimeouts;
+        public int CardTimeouts, AirDashes, Parries, Techs;
+        public int[] SlotUses = new int[(int)Slot.Count];     // how often each move slot was started (both players)
         public ulong Checksum;
     }
 
@@ -38,6 +39,16 @@ namespace ScrapCircuit.Sim
                     if (e.Type == EventType.TimeUp) st.Timeouts++;
                     else if (e.Type == EventType.KO) st.KoRounds++;
                     else if (e.Type == EventType.RoundEnd) { st.Rounds++; if (e.Player == 2) st.Draws++; }
+                    else if (e.Type == EventType.AirDash) st.AirDashes++;
+                    else if (e.Type == EventType.Parry) st.Parries++;
+                    else if (e.Type == EventType.Tech) st.Techs++;
+                    else if (e.Type == EventType.MoveStart)
+                    {
+                        string slot = data.Moves[e.A].SlotName;
+                        if (slot.EndsWith("_air")) slot = slot.Substring(0, slot.Length - 4);
+                        int si = System.Array.IndexOf(GameData.SlotNames, slot);
+                        if (si >= 0) st.SlotUses[si]++;
+                    }
                     else if (e.Type == EventType.CardPicked) { st.Picks[e.Player].Add(e.A); if (e.B != 0) st.CardTimeouts++; }
                 }
                 for (int p = 0; p < 2; p++)
