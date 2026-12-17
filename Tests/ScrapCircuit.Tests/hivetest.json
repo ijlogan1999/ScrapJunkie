@@ -1,0 +1,16 @@
+{
+  "id": "hivetest", "name": "HIVETEST", "drone": "drone",
+  "actors": {
+    "drone": { "kind": "drone", "hp": 1, "hurtbox": [-250, -250, 500, 500], "hitbox": [-250, -250, 500, 500], "hoverY": 1400,
+               "fireInterval": 60, "fireActor": "sting", "speed": 90, "attackFrames": 30, "rebuild": 300, "hits": 1,
+               "damage": 50, "hitstun": 18, "blockstun": 12, "pushback": 40 },
+    "sting": { "kind": "projectile", "aim": true, "speed": 80, "life": 90, "hitbox": [-100, -100, 200, 200], "damage": 15, "hitstun": 10, "blockstun": 8, "pushback": 20, "level": 0 }
+  },
+  "moves": {
+    "5L": { "startup": 4, "active": 3, "recovery": 7, "damage": 30, "hitstun": 15, "blockstun": 11, "pushback": 45, "hitbox": [250, 1150, 750, 350] },
+    "sp1": { "startup": 10, "active": 1, "recovery": 20, "effects": [ { "frame": 11, "drone": "deploy", "x": 1200 } ] },
+    "sp2": { "startup": 8, "active": 1, "recovery": 16, "effects": [ { "frame": 9, "drone": "attack" } ] },
+    "sp3": { "startup": 8, "active": 1, "recovery": 16, "effects": [ { "frame": 9, "drone": "recall" } ] },
+    "sp4": { "startup": 8, "active": 1, "recovery": 16, "effects": [ { "frame": 9, "drone": "swap" } ] }
+  }
+}

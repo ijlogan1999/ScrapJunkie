@@ -1,0 +1,58 @@
+{
+  // Global tuning overrides (any field of the Tuning class). Units: mm, mm/frame, frames, permille.
+  "tuning": {
+    "ChordWindow": 3,
+    "BufferFrames": 6,
+    "Hitstop": [6, 9, 12, 12, 16],
+    "Scaling": [1000, 1000, 800, 700, 600, 500, 400, 300, 200, 100]
+  },
+
+  "actors": {
+    "echo":         { "kind": "echo", "visual": "echo", "startup": 14, "active": 3, "life": 20, "hitbox": [-500, 0, 1000, 1900],
+                      "damage": 20, "hitstun": 16, "blockstun": 10, "pushback": 30, "level": 0, "chip": 0, "juggle": 1 },
+    "selfdestruct": { "kind": "explosion", "visual": "big_explosion", "startup": 24, "active": 6, "life": 40, "hitbox": [-1800, 0, 3600, 2600],
+                      "damage": 250, "hitstun": 30, "blockstun": 20, "pushback": 150, "level": 3, "launch": [120, 140] },
+    "shockwave":    { "kind": "wave", "visual": "shockwave", "vx": 85, "life": 70, "hitbox": [-250, 0, 500, 350],
+                      "damage": 55, "hitstun": 20, "blockstun": 14, "pushback": 50, "guard": "low", "max": 1 },
+    "turret":       { "kind": "turret", "visual": "turret", "life": 720, "hp": 1, "max": 1, "replace": true, "hurtbox": [-250, 0, 500, 700],
+                      "fireInterval": 110, "fireActor": "turret_shot", "hoverY": 600 },
+    "turret_shot":  { "kind": "projectile", "visual": "turret_shot", "vx": 70, "life": 110, "hitbox": [-150, -150, 300, 300],
+                      "damage": 30, "hitstun": 14, "blockstun": 10, "pushback": 35, "level": 0 }
+  },
+
+  "moves": {
+    "parry":   { "name": "Parry", "anim": "parry", "startup": 1, "active": 8, "recovery": 29, "parry": [2, 9] },
+    "throw":   { "name": "Throw", "anim": "throw", "startup": 5, "active": 2, "recovery": 22, "damage": 120, "launch": [70, 90],
+                 "throw": { "range": 1000, "techable": true, "hitFrame": 20, "recovery": 20 } },
+    "emp":     { "name": "EMP Burst", "anim": "emp", "startup": 6, "active": 4, "recovery": 24, "meterCost": 500, "meterGain": 0,
+                 "damage": 40, "hitstun": 20, "blockstun": 16, "pushback": 220, "pushbackBlock": 180, "nullify": true,
+                 "hitbox": [-900, 0, 1800, 1800] },
+    "grapple": { "name": "Grapple Claw", "anim": "grapple", "startup": 14, "active": 6, "recovery": 26,
+                 "damage": 30, "hitstun": 34, "blockstun": 22, "pullTo": 900, "hitbox": [300, 1000, 3200, 300],
+                 "effects": [ { "frame": 15, "event": "grapple_fire" } ] },
+    "stomp":   { "name": "Shockwave Stomp", "anim": "stomp", "startup": 14, "active": 1, "recovery": 26,
+                 "effects": [ { "frame": 15, "spawn": "shockwave", "x": 500, "y": 0 } ] },
+    "turret":  { "name": "Deployable Turret", "anim": "deploy", "kind": "util", "startup": 20, "active": 1, "recovery": 20,
+                 "effects": [ { "frame": 21, "spawn": "turret", "x": 700, "y": 0 } ] },
+    "chain4":  { "name": "Chain Finisher", "anim": "chain_finisher", "startup": 9, "active": 4, "recovery": 24, "level": 2,
+                 "damage": 70, "hitstun": 24, "blockstun": 16, "pushback": 90, "launch": [60, 120], "hitbox": [250, 800, 1100, 900] }
+  },
+
+  "upgrades": [
+    { "id": "RocketBoosters", "name": "Rocket Boosters", "category": "move", "input": "M+H (air)", "desc": "Gain an air dash.", "downside": "" },
+    { "id": "GrappleClaw", "name": "Grapple Claw", "category": "move", "input": "M+H+S", "desc": "Fire a claw that yanks the opponent to you.", "downside": "" },
+    { "id": "EmpBurst", "name": "EMP Burst", "category": "move", "input": "L+M+S", "desc": "Short-range blast that shoves the opponent away and erases projectiles.", "downside": "Costs half a meter bar." },
+    { "id": "ShockwaveStomp", "name": "Shockwave Stomp", "category": "move", "input": "Down + M+H", "desc": "Stomp out a ground wave that hits low.", "downside": "" },
+    { "id": "Turret", "name": "Deployable Turret", "category": "move", "input": "Down + L+H", "desc": "Place a turret that fires slowly. One at a time.", "downside": "" },
+    { "id": "ChainLink", "name": "Chain Link", "category": "combo", "input": "L > M > H > H", "desc": "Your L > M > H chain gains a 4th launching finisher.", "downside": "" },
+    { "id": "LauncherMod", "name": "Launcher Mod", "category": "combo", "input": "Down + H", "desc": "Crouching Heavy launches for juggles.", "downside": "" },
+    { "id": "WallSplat", "name": "Wall Splat", "category": "combo", "input": "", "desc": "Heavy hits near the wall bounce the opponent back for a follow-up.", "downside": "" },
+    { "id": "CancelCircuit", "name": "Cancel Circuit", "category": "combo", "input": "", "desc": "Cancel a special into another special once per combo.", "downside": "" },
+    { "id": "EchoStrike", "name": "Echo Strike", "category": "combo", "input": "", "desc": "Every 3rd hit of a combo repeats as a delayed afterimage hit.", "downside": "" },
+    { "id": "Overclock", "name": "Overclock", "category": "wild", "input": "", "desc": "Your robot runs 25% faster.", "downside": "You take 20% more damage." },
+    { "id": "RicochetCore", "name": "Ricochet Core", "category": "wild", "input": "", "desc": "Your projectiles bounce off walls once.", "downside": "Bounced shots can hit you too." },
+    { "id": "MagnetArms", "name": "Magnet Arms", "category": "wild", "input": "", "desc": "Your hits pull the opponent toward you.", "downside": "Their hits pull you in too." },
+    { "id": "BerserkerPlating", "name": "Berserker Plating", "category": "wild", "input": "", "desc": "All your attacks absorb one hit.", "downside": "You can't block." },
+    { "id": "SelfDestruct", "name": "Self-Destruct Protocol", "category": "wild", "input": "", "desc": "When KO'd you explode; the damage carries into the winner's next round.", "downside": "The KO still counts." }
+  ]
+}
