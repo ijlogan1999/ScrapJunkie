@@ -78,7 +78,7 @@ namespace ScrapCircuit.Sim
         public int InvulnFrom, InvulnTo, ProjInvulnFrom, ProjInvulnTo;
         public int ParryFrom, ParryTo, CounterFrom, CounterTo, CounterMove = -1;
         public string CounterMoveName;
-        public bool IsCrouchHeavy, IsChain4;
+        public bool IsCrouchHeavy, IsStandHeavy, IsChain4;
 
         public bool HasHit { get { return Hitboxes.Length > 0 || Throw != null; } }
         /// <summary>The move used when this slot is pressed in the air (itself when airOk), or -1.</summary>
@@ -204,7 +204,7 @@ namespace ScrapCircuit.Sim
         public int IntroFrames = 90, KoFrames = 150, KoSlowFrames = 60, RoundEndFrames = 90, CardFrames = 900, CardGrace = 20;
         public int Friction = 850, WallSplatRange = 1500, WallSplatVx = 15, WallSplatVy = 170;
         public int OverclockPeriod = 4, OverclockDamage = 1200, MagnetPull = 600, EchoDelayDamage = 500;
-        public int CarryHealthFloor = 400, LauncherVx = 10, LauncherVy = 170;
+        public int CarryHealthFloor = 400, LauncherVx = 10, LauncherVy = 170, ComboPullSpeed = 70, ComboPullMargin = 200;
 
         public void Apply(JsonValue j)
         {
@@ -505,7 +505,7 @@ namespace ScrapCircuit.Sim
             m.Startup = j.Int("startup"); m.Active = j.Int("active", 1); m.Recovery = j.Int("recovery");
             m.Total = m.Startup + m.Active + m.Recovery;
             m.FirstActive = m.Startup + 1; m.LastActive = m.Startup + m.Active;
-            m.IsCrouchHeavy = baseSlot == "2H"; m.IsChain4 = baseSlot == "chain4";
+            m.IsCrouchHeavy = baseSlot == "2H"; m.IsStandHeavy = baseSlot == "5H"; m.IsChain4 = baseSlot == "chain4";
 
             bool air = slot.EndsWith("_air") || (isNormal && baseSlot[0] == 'j');
             m.AirOk = j.Bool("airOk", air);

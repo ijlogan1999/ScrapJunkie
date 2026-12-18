@@ -168,29 +168,15 @@ namespace ScrapCircuit.Tests
         }
 
         [Fact]
-        public void LauncherModMakesCrouchingHeavyLaunch()
+        public void LauncherModMakesStandingHeavyLaunchToo()
         {
             var no = new Rig().Place(0, 800);
-            no.Step(D | H); no.Until(() => no.Saw(EventType.Hit), 30, D);
+            no.Step(H); no.Until(() => no.Saw(EventType.Hit), 30);
             Assert.Equal(FState.HitStun, no.P2.State);
 
             var r = With(Upgrade.LauncherMod, 0, 800);
-            r.Step(D | H); r.Until(() => r.Saw(EventType.Hit), 30, D);
+            r.Step(H); r.Until(() => r.Saw(EventType.Hit), 30);
             Assert.Equal(FState.AirHit, r.P2.State);
-            int peak = 0;
-            r.Until(() => { peak = Math.Max(peak, r.P2.Y); return r.P2.State == FState.Knockdown; }, 200);
-            Assert.True(peak > 1200, "launch should be high enough to juggle");
-        }
-
-        [Fact]
-        public void LauncherModEnablesAJuggleFollowUp()
-        {
-            var r = With(Upgrade.LauncherMod, 0, 800);
-            r.Step(D | H); r.Until(() => r.Saw(EventType.Hit), 30, D);
-            r.Until(() => r.P1.State == FState.Idle, 60);
-            r.Step(H);
-            Assert.True(r.Until(() => r.Count(EventType.Hit) == 2, 40), "follow-up should juggle");
-            Assert.Equal(2, r.P2.ComboHits);
         }
 
         [Fact]

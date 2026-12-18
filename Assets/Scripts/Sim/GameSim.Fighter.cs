@@ -184,6 +184,10 @@ namespace ScrapCircuit.Sim
             if (!cancel && f.Y == 0) FaceOpponent(p);
             f.State = FState.Attack; f.StateFrame = 0;
             f.Move = idx; f.MoveFrame = 0; f.MoveHitMask = 0; f.Contact = 0; f.ContactAge = 0;
+            // Combo assist: a normal started while the opponent is reeling steps in far enough to reach them.
+            FState os = S.F[1 - p].State;
+            f.ComboPull = mv.Kind == MoveKind.Normal && (os == FState.HitStun || os == FState.AirHit);
+            f.JumpCancel = false;
             f.ArmorLeft = mv.ArmorHits > 0 ? mv.ArmorHits : (f.Has(Upgrade.BerserkerPlating) && mv.HasHit ? 1 : 0);
             f.Crouching = mv.Crouch;
             f.Meter -= mv.MeterCost;
@@ -233,9 +237,21 @@ namespace ScrapCircuit.Sim
         void TickFighter(int p)
         {
             PreTransition(p);
+            if (InputsLive(p) && TryJumpCancel(p)) { UpdateState(p); Integrate(p); return; }
             if (InputsLive(p)) TryExecute(p);
             UpdateState(p);
             Integrate(p);
+        }
+
+        /// <summary>Holding up after a launcher lands cancels its recovery into a jump that chases the opponent.</summary>
+        bool TryJumpCancel(int p)
+        {
+            ref FighterState f = ref S.F[p];
+            if (f.State != FState.Attack || !f.JumpCancel || f.Contact != 1 || f.ContactAge > T.CancelWindow || f.Y != 0) return false;
+            if ((EffIn(p) & Btn.Up) == 0) return false;
+            f.State = FState.PreJump; f.StateFrame = 0; f.Move = -1; f.ActChord = 0; f.Vx = 0; f.Crouching = false;
+            f.JumpCancel = false; f.ChaseJump = true;
+            return true;
         }
 
         /// <summary>Expire finished states first, so a fighter is actionable on the exact frame it recovers.</summary>
@@ -327,6 +343,7 @@ namespace ScrapCircuit.Sim
                     if (f.StateFrame >= T.PreJumpFrames)
                     {
                         int dir = (inp & Btn.Right) != 0 ? 1 : (inp & Btn.Left) != 0 ? -1 : 0;
+                        if (f.ChaseJump) { FaceOpponent(p); if (dir == 0) dir = f.Facing; f.ChaseJump = false; }
                         f.State = FState.Air; f.StateFrame = 0; f.Vy = r.JumpVy; f.Vx = dir * Spd(ref f, r.JumpVx); f.AirDashUsed = false;
                         Emit(EventType.Jump, p, f.X, f.Y);
                     }
@@ -367,6 +384,18 @@ namespace ScrapCircuit.Sim
             if (!air) f.Vx = 0;
             for (int i = 0; i < mv.Motions.Length; i++)
                 if (k >= mv.Motions[i].From && k <= mv.Motions[i].To) f.Vx = f.Facing * mv.Motions[i].Vx;
+            if (f.ComboPull && k <= mv.Startup && mv.Hitboxes.Length > 0)
+            {
+                ref FighterState v = ref S.F[1 - p];
+                Rect hurt = Hurtbox(1 - p);
+                int reach = mv.Hitboxes[0].X + mv.Hitboxes[0].W + (hurt.X1 - hurt.X0) / 2 - T.ComboPullMargin;
+                int gap = Fx.Abs(v.X - f.X);
+                if (gap > reach)
+                {
+                    int limit = T.StageHalf - Robot(p).BodyHalf;
+                    f.X = Fx.Clamp(f.X + (v.X > f.X ? 1 : -1) * Fx.Min(T.ComboPullSpeed, gap - reach), -limit, limit);
+                }
+            }
             for (int i = 0; i < mv.Effects.Length; i++)
                 if (mv.Effects[i].Frame == k) DoEffect(p, mv.Effects[i]);
             if (k == mv.FirstActive && mv.HasHit) Emit(EventType.Swing, p, f.X, f.Y, mv.Level);

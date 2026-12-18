@@ -19,6 +19,7 @@ namespace ScrapCircuit.Sim
         public int StateFrame, StateTimer;
         public int Move, MoveFrame, MoveHitMask, Contact, ContactAge, ArmorLeft, ChainCount;
         public int Hitstop, PushVx;
+        public bool ComboPull, JumpCancel, ChaseJump;
         public bool Crouching, AirDashUsed, CancelCircuitUsed, WallSplatUsed, ThrowBack;
         public int ComboHits, ComboDamage, Juggle, EchoCount;      // tracked on the fighter being hit
         public int ThrowProtect, Invuln, TechTimer, DummyGuard;

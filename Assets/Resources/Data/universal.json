@@ -54,7 +54,7 @@
     { "id": "ShockwaveStomp", "part": "legs", "path": "tank", "name": "Shockwave Stomp", "category": "move", "input": "Down + M+H", "desc": "Stomp out a ground wave that hits low.", "downside": "" },
     { "id": "Turret", "part": "legs", "path": "zoner", "name": "Deployable Turret", "category": "move", "input": "Down + L+H", "desc": "Place a turret that fires slowly. One at a time.", "downside": "" },
     { "id": "ChainLink", "part": "arms", "path": "striker", "name": "Chain Link", "category": "combo", "input": "L > M > H > H", "desc": "Your L > M > H chain gains a 4th launching finisher.", "downside": "" },
-    { "id": "LauncherMod", "part": "legs", "path": "striker", "name": "Launcher Mod", "category": "combo", "input": "Down + H", "desc": "Crouching Heavy launches for juggles.", "downside": "" },
+    { "id": "LauncherMod", "part": "legs", "path": "striker", "name": "Launcher Mod", "category": "combo", "input": "H", "desc": "Standing Heavy launches too, just like Down + Heavy.", "downside": "" },
     { "id": "WallSplat", "part": "arms", "path": "grappler", "name": "Wall Splat", "category": "combo", "input": "", "desc": "Heavy hits near the wall bounce the opponent back for a follow-up.", "downside": "" },
     { "id": "CancelCircuit", "part": "head", "path": "striker", "name": "Cancel Circuit", "category": "combo", "input": "", "desc": "Cancel a special into another special once per combo.", "downside": "" },
     { "id": "EchoStrike", "part": "arms", "path": "puppeteer", "name": "Echo Strike", "category": "combo", "input": "", "desc": "Every 3rd hit of a combo repeats as a delayed afterimage hit.", "downside": "" },

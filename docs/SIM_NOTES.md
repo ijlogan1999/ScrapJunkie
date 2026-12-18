@@ -238,3 +238,14 @@ Files: `Assets/Resources/Data/<id>.json`. Animation clip names, actor visuals an
 - Headless runner: `dotnet run --project Tests/Headless -c Release -- [--quick] [--seeds N] [--mix hh,nn,ee,he,eh,hn]`
   prints win-rate tables for all 36 pairings and exits non-zero on a crash, soft-lock, a combo over 25 hits or a
   combo over 60% of the victim's health (the victim's own Overclock penalty is not counted).
+
+## Combo feel (playtest pass, 2026-12-18)
+
+- **Combo step-in.** A normal started while the opponent is in hitstun or being juggled slides its user forward during
+  startup (up to `ComboPullSpeed` mm per frame) until the first hitbox reaches with `ComboPullMargin` to spare. So if a
+  light connects, light > medium > heavy connects at any range. It does not apply on block or on whiff.
+- **Down + Heavy always launches** (`LauncherVx`/`LauncherVy`), for every robot. Launcher Mod now makes the standing
+  Heavy launch too.
+- **Jump cancel.** When a grounded normal launches on hit, holding Up within the cancel window cancels the recovery
+  into a jump that goes toward the opponent even with no direction held. Route: L, M, Down+H, hold Up, air L, M, H.
+- Pinned by `Tests/ScrapCircuit.Tests/ComboFeelTests.cs`.

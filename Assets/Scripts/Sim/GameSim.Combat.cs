@@ -47,7 +47,8 @@ namespace ScrapCircuit.Sim
             var mv = Data.Moves[moveIdx];
             var hb = mv.Hitboxes[hbIdx];
             HitInfo h = hb.Hit;
-            if (mv.IsCrouchHeavy && f.Has(Upgrade.LauncherMod)) { h.Launch = true; h.LaunchVx = T.LauncherVx; h.LaunchVy = T.LauncherVy; }
+            // Down + Heavy always launches. Launcher Mod makes the standing Heavy launch as well.
+            if (!h.Launch && (mv.IsCrouchHeavy || (mv.IsStandHeavy && f.Has(Upgrade.LauncherMod)))) { h.Launch = true; h.LaunchVx = T.LauncherVx; h.LaunchVy = T.LauncherVy; }
             int dir = o.X > f.X ? 1 : o.X < f.X ? -1 : f.Facing;
             Rect box = Rect.FromBox(f.X, f.Y, f.Facing, hb.X, hb.Y, hb.W, hb.H), hurt = Hurtbox(1 - p);
             int cx = (Fx.Max(box.X0, hurt.X0) + Fx.Min(box.X1, hurt.X1)) / 2, cy = (Fx.Max(box.Y0, hurt.Y0) + Fx.Min(box.Y1, hurt.Y1)) / 2;
@@ -58,6 +59,8 @@ namespace ScrapCircuit.Sim
             {
                 f.MoveHitMask |= 1 << hb.Group;
                 if (res == HitLanded || res == HitBlocked || res == HitArmored) { f.Contact = res == HitBlocked ? 2 : 1; f.ContactAge = 0; }
+                // A launcher that lands from the ground can be cancelled into a jump to chase the opponent.
+                if (res == HitLanded && h.Launch && f.Y == 0 && mv.Kind == MoveKind.Normal) f.JumpCancel = true;
             }
         }
 
