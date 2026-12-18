@@ -64,43 +64,190 @@ namespace ScrapCircuit.Tests
             Assert.Equal(-1, r.P1.Move);
         }
 
+        /// <summary>A special of another path that goes in a different body slot than the given card.</summary>
+        static int OtherSlotSpecial(int notPath, int notBody, int notBody2 = -1)
+        {
+            foreach (CardDef c in D.Cards)
+                if (c.IsSpecial && c.Path != notPath && c.Body != notBody && c.Body != notBody2 && c.Requires < 0) return c.Id;
+            return -1;
+        }
+
         [Fact]
         public void FirstCardSetsThePathAndItsSuper()
         {
             for (int path = 0; path < 6; path++)
             {
                 var r = new Rig("scrap", "scrap");
-                r.Sim.SetCard(0, GameData.SpecialCardId(path, 1), true);
+                CardDef sig = D.Card(GameData.SpecialCardId(path, 1));
+                r.Sim.SetCard(0, sig.Id, true);
                 Assert.Equal(path, r.P1.Path);
                 Assert.Equal(D.Paths[path].Super, r.Sim.SuperFor(0, false));
-                Assert.Equal(D.Card(GameData.SpecialCardId(path, 1)).Move, r.P1.SpMove(1));
-                // A later card from another path does not change the path.
-                int other = (path + 1) % 6;
-                r.Sim.SetCard(0, GameData.SpecialCardId(other, 1), true);
+                Assert.Equal(sig.Move, r.P1.SpMove(1));
+                Assert.Equal(sig.Id, r.P1.Part(sig.Body));
+                // A later part from another path does not change the path.
+                CardDef other = D.Card(OtherSlotSpecial(path, sig.Body));
+                r.Sim.SetCard(0, other.Id, true);
                 Assert.Equal(path, r.P1.Path);
-                Assert.Equal(D.Card(GameData.SpecialCardId(other, 1)).Move, r.P1.SpMove(2));
+                Assert.Equal(other.Move, r.P1.SpMove(2));
                 Assert.Equal(D.Paths[path].Super, r.Sim.SuperFor(0, false));
             }
         }
 
         [Fact]
-        public void SpecialsFillSlotsInPickOrderAndStopAtFour()
+        public void EveryPathHasOnePartForEachBodySlot()
+        {
+            foreach (PathDef p in D.Paths)
+            {
+                var bodies = Enumerable.Range(1, 4).Select(n => D.Card(GameData.SpecialCardId(p.Index, n)).Body).OrderBy(x => x).ToArray();
+                Assert.Equal(new[] { BodySlot.Head, BodySlot.Arms, BodySlot.Chest, BodySlot.Legs }, bodies);
+            }
+            foreach (CardDef c in D.Cards) Assert.InRange(c.Body, 0, BodySlot.Count - 1);
+            for (int b = 0; b < BodySlot.Count; b++) Assert.True(D.Cards.Count(c => c.Body == b) >= 8, "few parts for " + BodySlot.Names[b]);
+        }
+
+        [Fact]
+        public void SpecialsFillSlotsInPickOrderOnePartPerBodySlot()
         {
             var r = new Rig("scrap", "scrap");
-            int[] cards = { GameData.SpecialCardId(0, 2), GameData.SpecialCardId(1, 1), GameData.SpecialCardId(2, 3), GameData.SpecialCardId(4, 1) };
+            // One special part per body slot, each from a different path.
+            var cards = new int[4];
+            for (int b = 0; b < 4; b++) cards[b] = D.Cards.First(c => c.IsSpecial && c.Body == b && c.Requires < 0 && c.Path == (b + 1) % 6).Id;
             for (int i = 0; i < 4; i++)
             {
                 Assert.True(r.Sim.CardAvailable(0, D.Card(cards[i])));
                 r.Sim.SetCard(0, cards[i], true);
                 Assert.Equal(D.Card(cards[i]).Move, r.P1.SpMove(i + 1));
+                Assert.Equal(cards[i], r.P1.Part(i));
                 Assert.False(r.Sim.CardAvailable(0, D.Card(cards[i])));
             }
-            Assert.False(r.Sim.CardAvailable(0, D.Card(GameData.SpecialCardId(5, 1))));
-            // Removing one frees its slot; the next special takes that slot.
+            Assert.Equal(4, r.P1.PartCount);
+            // Every body slot is taken, so nothing is available any more.
+            Assert.DoesNotContain(D.Cards, c => r.Sim.CardAvailable(0, c));
+            // Removing a part frees its body slot and its special slot.
             r.Sim.SetCard(0, cards[1], false);
             Assert.False(r.P1.Unlocked(2));
-            r.Sim.SetCard(0, GameData.SpecialCardId(5, 1), true);
-            Assert.Equal(D.Card(GameData.SpecialCardId(5, 1)).Move, r.P1.SpMove(2));
+            Assert.Equal(-1, r.P1.Part(1));
+            int arms = D.Cards.First(c => c.IsSpecial && c.Body == BodySlot.Arms && c.Id != cards[1] && c.Requires < 0).Id;
+            r.Sim.SetCard(0, arms, true);
+            Assert.Equal(D.Card(arms).Move, r.P1.SpMove(2));
+        }
+
+        [Fact]
+        public void InstallingIntoAnOccupiedBodySlotReplacesThePart()
+        {
+            var r = new Rig("scrap", "scrap");
+            CardDef a = D.Cards.First(c => c.IsSpecial && c.Body == BodySlot.Arms && c.Requires < 0);
+            CardDef b = D.Cards.First(c => !c.IsSpecial && c.Body == BodySlot.Arms);
+            r.Sim.SetCard(0, a.Id, true);
+            Assert.False(r.Sim.CardAvailable(0, b));          // never offered: the arms are taken
+            r.Sim.SetCard(0, b.Id, true);                     // the training editor may still swap it
+            Assert.Equal(b.Id, r.P1.Part(BodySlot.Arms));
+            Assert.False(r.Sim.HasCard(0, a.Id));
+            Assert.True(r.P1.Has(b.Upgrade));
+            Assert.Equal(0, BuildRules.SpecialCount(r.P1));
+            Assert.Equal(1, r.P1.PartCount);
+        }
+
+        [Fact]
+        public void PartsAddTheirPathStats()
+        {
+            int grappler = D.PathIndex("grappler"), trickster = D.PathIndex("trickster");
+            var r = new Rig("scrap", "scrap");
+            for (int s = 0; s < Stat.Count; s++) Assert.Equal(0, r.P1.StatValue(s));
+            for (int n = 1; n <= 4; n++) r.Sim.SetCard(0, GameData.SpecialCardId(grappler, n), true);
+            for (int s = 0; s < Stat.Count; s++) Assert.Equal(4 * D.Paths[grappler].Stats[s], r.P1.StatValue(s));
+            Assert.True(r.P1.StPower > 0 && r.P1.StSpeed < 0 && r.P1.StWeight > 0);
+            // Full grappler with a trickster head: not as slow.
+            int slow = r.P1.StSpeed;
+            CardDef head = D.Cards.First(c => c.Path == trickster && c.Body == BodySlot.Head && c.IsSpecial);
+            r.Sim.SetCard(0, head.Id, true);
+            Assert.Equal(3 * D.Paths[grappler].Stats[Stat.Speed] + D.Paths[trickster].Stats[Stat.Speed], r.P1.StSpeed);
+            Assert.True(r.P1.StSpeed > slow);
+            Assert.Equal(grappler, r.P1.Path);
+            // Stats survive a round reset and go away with the parts.
+            r.Sim.SetCard(0, head.Id, false);
+            Assert.Equal(3 * D.Paths[grappler].Stats[Stat.Speed], r.P1.StSpeed);
+        }
+
+        static int WalkDistance(int path, int frames)
+        {
+            var r = new Rig("scrap", "scrap");
+            r.Place(-3000, 3000);
+            if (path >= 0) for (int n = 1; n <= 4; n++) r.Sim.SetCard(0, GameData.SpecialCardId(path, n), true);
+            int x = r.P1.X;
+            r.Step(Rig.Rt, 0, frames);
+            return r.P1.X - x;
+        }
+
+        [Fact]
+        public void SpeedStatChangesWalkSpeed()
+        {
+            int stock = WalkDistance(-1, 30), heavy = WalkDistance(D.PathIndex("grappler"), 30), light = WalkDistance(D.PathIndex("trickster"), 30);
+            Assert.True(heavy < stock && stock < light, heavy + " < " + stock + " < " + light);
+            // Roughly the advertised 20% slower and 28% faster.
+            Assert.InRange(heavy * 100 / stock, 76, 84);
+            Assert.InRange(light * 100 / stock, 124, 132);
+        }
+
+        static int JabDamage(int atkPath, int vicPath)
+        {
+            var r = new Rig("scrap", "scrap");
+            if (atkPath >= 0) for (int n = 1; n <= 4; n++) r.Sim.SetCard(0, GameData.SpecialCardId(atkPath, n), true);
+            if (vicPath >= 0) for (int n = 1; n <= 4; n++) r.Sim.SetCard(1, GameData.SpecialCardId(vicPath, n), true);
+            r.Place(-350, 350);
+            int hp = r.P2.Health;
+            r.Step(Rig.H);
+            r.Until(() => r.P2.Health < hp, 60);
+            return hp - r.P2.Health;
+        }
+
+        [Fact]
+        public void PowerAndArmorStatsChangeDamage()
+        {
+            int stock = JabDamage(-1, -1);
+            Assert.True(stock > 0);
+            int strong = JabDamage(D.PathIndex("grappler"), -1), armored = JabDamage(-1, D.PathIndex("tank")), fragile = JabDamage(-1, D.PathIndex("trickster"));
+            Assert.True(strong > stock, strong + " > " + stock);
+            Assert.True(armored < stock, armored + " < " + stock);
+            Assert.True(fragile > stock, fragile + " > " + stock);
+        }
+
+        [Fact]
+        public void WeightStatChangesPushback()
+        {
+            System.Func<int, int> shove = path =>
+            {
+                var r = new Rig("scrap", "scrap");
+                if (path >= 0) for (int n = 1; n <= 4; n++) r.Sim.SetCard(1, GameData.SpecialCardId(path, n), true);
+                r.Place(-350, 350);
+                int hp = r.P2.Health;
+                r.Step(Rig.H);
+                r.Until(() => r.P2.Health < hp, 60);
+                r.Step(0, 0, 40);
+                return r.P2.X;
+            };
+            int stock = shove(-1), heavy = shove(D.PathIndex("tank")), light = shove(D.PathIndex("trickster"));
+            Assert.True(heavy < stock && stock < light, heavy + " < " + stock + " < " + light);
+        }
+
+        [Fact]
+        public void OffersOnlyHoldPartsForEmptyBodySlots()
+        {
+            for (uint seed = 1; seed <= 80; seed++)
+            {
+                var r = new Rig("scrap", "scrap", training: false, seed: seed, roundsToWin: 9);
+                for (int round = 1; round <= 4; round++)
+                {
+                    KillP2(r);
+                    Assert.True(r.Until(() => r.St.M.Phase == Phase.CardPick, 600));
+                    var cards = BuildRules.CheckOffer(r.Sim);
+                    foreach (int id in cards) Assert.Equal(-1, r.P2.Part(D.Card(id).Body));
+                    PickCard(r, (int)((seed * 7 + (uint)round) % 3));
+                    Assert.Equal(round, r.P2.PartCount);
+                }
+                // Four parts, four body slots: the build is complete.
+                Assert.Equal(4, r.P2.PartCount);
+            }
         }
 
         [Fact]

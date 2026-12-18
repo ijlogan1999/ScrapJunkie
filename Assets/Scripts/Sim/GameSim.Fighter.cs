@@ -206,7 +206,7 @@ namespace ScrapCircuit.Sim
             int inp = EffIn(p);
             bool back = (inp & (f.Facing > 0 ? Btn.Left : Btn.Right)) != 0;
             f.State = FState.AirDash; f.StateFrame = 0; f.Move = -1; f.AirDashUsed = true;
-            f.Vx = (back ? -f.Facing : f.Facing) * Robot(p).AirDashSpeed; f.Vy = 0;
+            f.Vx = (back ? -f.Facing : f.Facing) * Spd(ref f, Robot(p).AirDashSpeed); f.Vy = 0;
             Emit(EventType.AirDash, p, f.X, f.Y);
         }
 
@@ -214,7 +214,7 @@ namespace ScrapCircuit.Sim
         {
             ref FighterState f = ref S.F[p];
             if (amount <= 0 || f.Meter >= T.MeterMax) return;
-            f.Meter += amount;
+            f.Meter += Fx.Max(1, Fx.Permille(amount, 1000 + f.StCharge));
             if (f.Meter >= T.MeterMax) { f.Meter = T.MeterMax; Emit(EventType.MeterFull, p, f.X, f.Y); }
         }
 
@@ -313,7 +313,7 @@ namespace ScrapCircuit.Sim
                         f.Crouching = false;
                         if (InputsLive(p) && DoubleTap(p, fwdBit)) { StartDash(p, false); f.ActChord = 0; goto case FState.Dash; }
                         if (InputsLive(p) && DoubleTap(p, backBit)) { StartDash(p, true); f.ActChord = 0; goto case FState.BackDash; }
-                        f.Vx = (inp & fwdBit) != 0 ? f.Facing * r.WalkF : (inp & backBit) != 0 ? -f.Facing * r.WalkB : 0;
+                        f.Vx = (inp & fwdBit) != 0 ? f.Facing * Spd(ref f, r.WalkF) : (inp & backBit) != 0 ? -f.Facing * Spd(ref f, r.WalkB) : 0;
                     }
                     break;
                 }
@@ -322,15 +322,15 @@ namespace ScrapCircuit.Sim
                     if (f.StateFrame >= T.PreJumpFrames)
                     {
                         int dir = (inp & Btn.Right) != 0 ? 1 : (inp & Btn.Left) != 0 ? -1 : 0;
-                        f.State = FState.Air; f.StateFrame = 0; f.Vy = r.JumpVy; f.Vx = dir * r.JumpVx; f.AirDashUsed = false;
+                        f.State = FState.Air; f.StateFrame = 0; f.Vy = r.JumpVy; f.Vx = dir * Spd(ref f, r.JumpVx); f.AirDashUsed = false;
                         Emit(EventType.Jump, p, f.X, f.Y);
                     }
                     break;
                 case FState.Dash:
-                    f.Vx = f.Facing * r.DashFSpeed;
+                    f.Vx = f.Facing * Spd(ref f, r.DashFSpeed);
                     break;
                 case FState.BackDash:
-                    f.Vx = -f.Facing * r.DashBSpeed;
+                    f.Vx = -f.Facing * Spd(ref f, r.DashBSpeed);
                     break;
                 case FState.AirDash:
                     f.Vy = 0;
@@ -418,7 +418,7 @@ namespace ScrapCircuit.Sim
                 if (f.ThrowBack) f.Facing = -f.Facing;
                 int limit = T.StageHalf - Robot(1 - p).BodyHalf;
                 o.X = Fx.Clamp(f.X + f.Facing * (Robot(p).BodyHalf + Robot(1 - p).BodyHalf), -limit, limit);
-                int dmg = ScaleDamage(1 - p, mv.Hit.Damage, mv.Hit.Level);
+                int dmg = ScaleDamage(1 - p, Fx.Permille(mv.Hit.Damage, 1000 + f.StPower), mv.Hit.Level);
                 DealDamage(1 - p, dmg);
                 o.ComboHits++; o.ComboDamage += dmg;
                 AddMeter(p, Fx.Permille(dmg, T.MeterHitAtk)); AddMeter(1 - p, Fx.Permille(dmg, T.MeterHitVic));

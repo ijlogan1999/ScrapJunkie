@@ -85,6 +85,8 @@ namespace ScrapCircuit.Sim
         public int AirVersion = -1;
         /// <summary>For special cards: slot name (e.g. "sp1") of another special of the same kit that must be owned first.</summary>
         public string Requires;
+        /// <summary>For a kit special: the body slot of the part that carries it ("head", "arms", "chest", "legs").</summary>
+        public string Part;
         /// <summary>Frame advantage for the attacker if the first hitbox hits (positive = attacker acts first).</summary>
         public int AdvantageOnHit { get { return Hit.Hitstun - (Active - 1) - Recovery; } }
         public int AdvantageOnBlock { get { return Hit.Blockstun - (Active - 1) - Recovery; } }
@@ -114,17 +116,43 @@ namespace ScrapCircuit.Sim
         public string Key, Name, Desc, Downside, Icon, Category, Input;
     }
 
+    /// <summary>The four places a body part can be installed. One part per slot.</summary>
+    public static class BodySlot
+    {
+        public const int Head = 0, Arms = 1, Chest = 2, Legs = 3, Count = 4;
+        public static readonly string[] Names = { "head", "arms", "chest", "legs" };
+        public static int Parse(string s) { for (int i = 0; i < Count; i++) if (Names[i] == s) return i; return -1; }
+    }
+
+    /// <summary>
+    /// Stats a body part changes, as permille offsets that add up over the installed parts.
+    /// Speed: walk, dash, air dash and jump drift. Power: damage dealt. Armor: damage taken (positive = less).
+    /// Weight: how far hits shove and launch you (positive = less). Charge: meter gain.
+    /// </summary>
+    public static class Stat
+    {
+        public const int Speed = 0, Power = 1, Armor = 2, Weight = 3, Charge = 4, Count = 5;
+        public static readonly string[] Names = { "speed", "power", "armor", "weight", "charge" };
+        public const int Limit = 400;
+    }
+
     /// <summary>An upgrade path (archetype). Its kit is a robot data file whose specials and super the path grants.</summary>
     public sealed class PathDef
     {
         public int Index, Kit = -1, Super = -1;
         public string Id, Name, Desc, KitId;
+        /// <summary>What each part of this path adds to the stats (indexed by Stat).</summary>
+        public int[] Stats = new int[Stat.Count];
     }
 
     /// <summary>One card in the pool. Ids 0..14 are the Upgrade enum; 100 + path * 4 + (n - 1) is special n of a path.</summary>
     public sealed class CardDef
     {
         public int Id, Path = -1, Move = -1, Requires = -1;
+        /// <summary>Which body slot this part goes in (BodySlot).</summary>
+        public int Body;
+        /// <summary>Stat offsets this part adds (indexed by Stat). Its path's values unless the data overrides them.</summary>
+        public int[] Stats = new int[Stat.Count];
         public bool IsSpecial;
         public Upgrade Upgrade;
         public string Name, Desc, Downside, Category, Input;
@@ -286,14 +314,22 @@ namespace ScrapCircuit.Sim
                     var p = new PathDef { Index = Paths.Count, Id = jp.Str("id"), Name = jp.Str("name", jp.Str("id")), Desc = jp.Str("desc", ""), KitId = jp.Str("kit", "") };
                     p.Kit = RobotIndex(p.KitId);
                     if (p.Kit >= 0) p.Super = FindMove(p.KitId, "super");
+                    if (jp.Has("stats")) ReadStats(jp["stats"], p.Stats);
                     Paths.Add(p);
                 }
             var paths = new Dictionary<string, string>();
-            foreach (var ju in u.Arr("upgrades")) paths[ju.Str("id")] = ju.Str("path", "");
+            var upJson = new Dictionary<string, JsonValue>();
+            foreach (var ju in u.Arr("upgrades")) { paths[ju.Str("id")] = ju.Str("path", ""); upJson[ju.Str("id")] = ju; }
             for (int i = 0; i < Upgrades.Length; i++)
             {
                 UpgradeDef d = Upgrades[i];
-                Add(new CardDef { Id = i, Upgrade = d.Id, Path = PathIndex(paths[d.Key]), Name = d.Name, Desc = d.Desc, Downside = d.Downside, Category = d.Category, Input = d.Input });
+                var c = new CardDef { Id = i, Upgrade = d.Id, Path = PathIndex(paths[d.Key]), Name = d.Name, Desc = d.Desc, Downside = d.Downside, Category = d.Category, Input = d.Input };
+                JsonValue ju = upJson[d.Key];
+                c.Body = BodySlot.Parse(ju.Str("part", ""));
+                if (c.Body < 0) throw new Exception("upgrade " + d.Key + " needs a \"part\": head, arms, chest or legs");
+                if (c.Path >= 0) Array.Copy(Paths[c.Path].Stats, c.Stats, Stat.Count);
+                if (ju.Has("stats")) ReadStats(ju["stats"], c.Stats);
+                Add(c);
             }
             for (int p = 0; p < Paths.Count; p++)
             {
@@ -305,6 +341,10 @@ namespace ScrapCircuit.Sim
                     if (mv < 0) continue;
                     MoveDef m = Moves[mv];
                     var c = new CardDef { Id = SpecialCardId(p, n), Path = p, IsSpecial = true, Move = mv, Name = m.Name, Desc = m.Desc, Downside = "", Category = "special", Input = "" };
+                    // Without a "part" in the data the four specials take head, arms, chest, legs in order.
+                    c.Body = m.Part != null ? BodySlot.Parse(m.Part) : (n - 1) % BodySlot.Count;
+                    if (c.Body < 0) throw new Exception(kit.Id + " special " + n + ": unknown part \"" + m.Part + "\"");
+                    Array.Copy(Paths[p].Stats, c.Stats, Stat.Count);
                     if (m.Requires != null)
                         for (int k = 1; k <= 4; k++) if (SlotNames[(int)Slot.Sp1 + k - 1] == m.Requires) c.Requires = SpecialCardId(p, k);
                     Add(c);
@@ -313,6 +353,11 @@ namespace ScrapCircuit.Sim
         }
 
         void Add(CardDef c) { Cards.Add(c); cardById[c.Id] = c; }
+
+        static void ReadStats(JsonValue j, int[] stats)
+        {
+            for (int i = 0; i < Stat.Count; i++) if (j.Has(Stat.Names[i])) stats[i] = j.Int(Stat.Names[i]);
+        }
 
         public int RobotIndex(string id)
         {
@@ -456,6 +501,7 @@ namespace ScrapCircuit.Sim
             var par = j["parry"]; if (par != null) { m.ParryFrom = par.At(0); m.ParryTo = par.At(1); }
             var ctr = j["counter"];
             m.Requires = j.Has("requires") ? j.Str("requires") : null;
+            m.Part = j.Has("part") ? j.Str("part") : null;
             if (ctr != null) { m.CounterFrom = ctr["frames"].At(0); m.CounterTo = ctr["frames"].At(1); m.CounterMoveName = ctr.Str("move"); }
             var th = j["throw"];
             if (th != null)

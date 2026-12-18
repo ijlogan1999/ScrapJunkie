@@ -35,16 +35,16 @@
     "throw": { "name": "Static Fling", "anim": "throw", "startup": 5, "active": 2, "recovery": 24, "damage": 105, "launch": [110, 90],
                "throw": { "range": 950, "techable": true, "hitFrame": 20, "recovery": 20 } },
 
-    "sp1": { "name": "Signal Beam", "desc": "Fast straight laser.", "anim": "laser_shot", "startup": 11, "active": 1, "recovery": 23,
+    "sp1": { "part": "head", "name": "Signal Beam", "desc": "Fast straight laser.", "anim": "laser_shot", "startup": 11, "active": 1, "recovery": 23,
              "effects": [ { "frame": 13, "spawn": "laser", "x": 900, "y": 1250 } ] },
 
-    "sp2": { "name": "Skyfall Arc", "desc": "Lobbed shot that drops on distant or jumping opponents.", "anim": "arc_shot", "startup": 14, "active": 1, "recovery": 28,
+    "sp2": { "part": "arms", "name": "Skyfall Arc", "desc": "Lobbed shot that drops on distant or jumping opponents.", "anim": "arc_shot", "startup": 14, "active": 1, "recovery": 28,
              "effects": [ { "frame": 15, "spawn": "arc_shot", "x": 600, "y": 1700 } ] },
 
-    "sp3": { "name": "Proximity Mine", "desc": "Plant a mine that explodes when the opponent gets close.", "anim": "plant_mine", "startup": 16, "active": 1, "recovery": 22,
+    "sp3": { "part": "legs", "name": "Proximity Mine", "desc": "Plant a mine that explodes when the opponent gets close.", "anim": "plant_mine", "startup": 16, "active": 1, "recovery": 22,
              "effects": [ { "frame": 17, "spawn": "mine", "x": 1300, "y": 0 } ] },
 
-    "sp4": { "name": "Phase Shift", "desc": "Teleport backward to make space.", "anim": "teleport", "startup": 8, "active": 1, "recovery": 14,
+    "sp4": { "part": "chest", "name": "Phase Shift", "desc": "Teleport backward to make space.", "anim": "teleport", "startup": 8, "active": 1, "recovery": 14,
              "invuln": [6, 12], "effects": [ { "frame": 9, "teleport": "rel", "dist": -3200 } ] },
 
     "super": { "name": "Orbital Sweep", "desc": "Full-screen laser that sweeps from the floor to the sky.", "anim": "super", "startup": 8, "active": 40, "recovery": 26, "invuln": [1, 10],

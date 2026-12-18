@@ -148,6 +148,7 @@ namespace ScrapCircuit.Sim
             if (level >= 4 && scale < T.SuperMinScale) scale = T.SuperMinScale;
             int dmg = Fx.Max(1, Fx.Permille(baseDamage, scale));
             if (v.Has(Upgrade.Overclock)) dmg = Fx.Permille(dmg, T.OverclockDamage);
+            if (v.StArmor != 0) dmg = Fx.Max(1, Fx.Permille(dmg, 1000 - v.StArmor));
             return dmg;
         }
 
@@ -177,7 +178,8 @@ namespace ScrapCircuit.Sim
             ref FighterState a = ref S.F[atk];
             bool strike = actor < 0, self = atk == vic;
             if (!CanBeHit(vic, !strike)) return HitMiss;
-            int baseDmg = dmgOverride >= 0 ? dmgOverride : h.Damage;
+            // The attacker's Power stat scales the hit (an overridden damage, such as an echo, already includes it).
+            int baseDmg = dmgOverride >= 0 ? dmgOverride : Fx.Permille(h.Damage, 1000 + a.StPower);
             int stop = T.Hitstop[Fx.Clamp(h.Level, 0, T.Hitstop.Length - 1)];
 
             if (v.State == FState.Attack)
@@ -214,7 +216,7 @@ namespace ScrapCircuit.Sim
                 if (chip > 0 && S.M.Phase == Phase.Fight) v.Health = Fx.Max(1, v.Health - chip);
                 v.State = FState.BlockStun; v.StateFrame = 0; v.StateTimer = h.Blockstun; v.Crouching = low; v.Move = -1; v.Vx = 0;
                 v.DummyGuard = h.Blockstun + 30;
-                ApplyPush(atk, vic, dir, h.PushbackBlock, h.PullTo, strike && !self);
+                ApplyPush(atk, vic, dir, Fx.Permille(h.PushbackBlock, 1000 - v.StWeight), h.PullTo, strike && !self);
                 v.Hitstop = stop;
                 if (strike && !self) a.Hitstop = stop;
                 if (!self) AddMeter(atk, Fx.Permille(baseDmg, T.MeterBlockAtk));
@@ -255,7 +257,9 @@ namespace ScrapCircuit.Sim
             int lvx = h.Launch ? h.LaunchVx : airborne ? T.AirHitVx : T.KnockdownVx;
             int lvy = h.Launch ? h.LaunchVy : airborne ? T.AirHitVy : T.KnockdownVy;
             bool magnet = !self && (a.Has(Upgrade.MagnetArms) || v.Has(Upgrade.MagnetArms));
-            int push = h.Pushback;
+            // Heavy builds are shoved and launched less far, light builds further. Launch height is untouched.
+            int push = Fx.Permille(h.Pushback, 1000 - v.StWeight);
+            lvx = Fx.Permille(lvx, 1000 - v.StWeight);
             if (magnet) { push = -Fx.Permille(push, T.MagnetPull); lvx = -lvx / 2; }
 
             bool splat = false;

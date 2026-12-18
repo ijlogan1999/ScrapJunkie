@@ -19,20 +19,20 @@
     "throw": { "name": "Trash Toss", "anim": "throw", "startup": 5, "active": 2, "recovery": 24, "damage": 180, "launch": [80, 100],
                "throw": { "range": 1250, "techable": true, "hitFrame": 24, "recovery": 22 } },
 
-    "sp1": { "name": "Scrap Compactor", "desc": "Command grab. Cannot be blocked or teched.", "anim": "compactor", "startup": 6, "active": 3, "recovery": 30,
+    "sp1": { "part": "arms", "name": "Scrap Compactor", "desc": "Command grab. Cannot be blocked or teched.", "anim": "compactor", "startup": 6, "active": 3, "recovery": 30,
              "damage": 240, "launch": [40, 130],
              "throw": { "range": 1450, "techable": false, "hitFrame": 36, "recovery": 26 } },
 
-    "sp2": { "name": "Freight Train", "desc": "Running grab that chases the opponent down.", "anim": "running_grab", "startup": 14, "active": 22, "recovery": 30,
+    "sp2": { "part": "legs", "name": "Freight Train", "desc": "Running grab that chases the opponent down.", "anim": "running_grab", "startup": 14, "active": 22, "recovery": 30,
              "damage": 200, "launch": [90, 110],
              "throw": { "range": 1150, "techable": false, "hitFrame": 30, "recovery": 26 },
              "motion": [ { "frames": [8, 36], "vx": 115 } ] },
 
-    "sp3": { "name": "Bulldozer", "desc": "Armored shoulder charge that plows through one hit.", "anim": "bulldozer", "startup": 16, "active": 8, "recovery": 26,
+    "sp3": { "part": "chest", "name": "Bulldozer", "desc": "Armored shoulder charge that plows through one hit.", "anim": "bulldozer", "startup": 16, "active": 8, "recovery": 26,
              "armor": [3, 24, 1], "damage": 120, "hitstun": 26, "blockstun": 18, "pushback": 100, "launch": [90, 95],
              "hitbox": [200, 600, 1100, 1300], "motion": [ { "frames": [6, 24], "vx": 120 } ] },
 
-    "sp4": { "name": "Quake Slam", "desc": "Ground slam that hits low on both sides and launches.", "anim": "quake_slam", "startup": 18, "active": 4, "recovery": 30,
+    "sp4": { "part": "head", "name": "Quake Slam", "desc": "Ground slam that hits low on both sides and launches.", "anim": "quake_slam", "startup": 18, "active": 4, "recovery": 30,
              "damage": 100, "hitstun": 24, "blockstun": 16, "pushback": 90, "guard": "low", "launch": [20, 150], "juggle": 3,
              "hitbox": [-1300, 0, 2900, 500], "effects": [ { "frame": 19, "event": "quake" } ] },
 

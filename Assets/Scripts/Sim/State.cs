@@ -28,6 +28,16 @@ namespace ScrapCircuit.Sim
         /// <summary>Special slots 1..4 (S, L+S, M+S, H+S), the build's super and its path. Each is stored +1 so that
         /// 0 means "none" (an empty slot, the robot's own super, no path yet).</summary>
         public int Sp1, Sp2, Sp3, Sp4, SuperP1, PathP1;
+        /// <summary>The body part installed in each body slot (card id + 1, 0 = stock part).</summary>
+        public int PartHead, PartArms, PartChest, PartLegs;
+        /// <summary>Stat totals of the installed parts, as permille offsets from stock (see Stat).</summary>
+        public int StSpeed, StPower, StArmor, StWeight, StCharge;
+
+        /// <summary>Card id of the part in a body slot (BodySlot), or -1 when the slot still holds the stock part.</summary>
+        public int Part(int body) { return (body == 0 ? PartHead : body == 1 ? PartArms : body == 2 ? PartChest : body == 3 ? PartLegs : 0) - 1; }
+        public void SetPart(int body, int card) { int v = card + 1; if (body == 0) PartHead = v; else if (body == 1) PartArms = v; else if (body == 2) PartChest = v; else if (body == 3) PartLegs = v; }
+        public int PartCount { get { return (PartHead > 0 ? 1 : 0) + (PartArms > 0 ? 1 : 0) + (PartChest > 0 ? 1 : 0) + (PartLegs > 0 ? 1 : 0); } }
+        public int StatValue(int stat) { return stat == 0 ? StSpeed : stat == 1 ? StPower : stat == 2 ? StArmor : stat == 3 ? StWeight : stat == 4 ? StCharge : 0; }
 
         public bool Has(Upgrade u) { return (Upgrades & (1u << (int)u)) != 0; }
         /// <summary>Move index in special slot n (1..4), or -1 when the slot is empty (locked).</summary>

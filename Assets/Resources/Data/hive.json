@@ -32,13 +32,13 @@
     "throw": { "name": "Bee Bounce", "anim": "throw", "startup": 5, "active": 2, "recovery": 22, "damage": 115, "launch": [80, 90],
                "throw": { "range": 1000, "techable": true, "hitFrame": 20, "recovery": 20 } },
 
-    "sp1": { "name": "Deploy Drone", "desc": "Send out your drone. It shoots on its own; press again to reposition it.", "anim": "deploy_drone", "startup": 8, "active": 1, "recovery": 12,
+    "sp1": { "part": "chest", "name": "Deploy Drone", "desc": "Send out your drone. It shoots on its own; press again to reposition it.", "anim": "deploy_drone", "startup": 8, "active": 1, "recovery": 12,
              "effects": [ { "frame": 11, "drone": "deploy", "x": 1300 } ] },
-    "sp2": { "requires": "sp1", "name": "Sic 'Em", "desc": "Order the drone to dive at the opponent.", "anim": "drone_command", "startup": 6, "active": 1, "recovery": 13,
+    "sp2": { "part": "head", "requires": "sp1", "name": "Sic 'Em", "desc": "Order the drone to dive at the opponent.", "anim": "drone_command", "startup": 6, "active": 1, "recovery": 13,
              "effects": [ { "frame": 7, "drone": "attack" } ] },
-    "sp3": { "requires": "sp1", "name": "Come Home", "desc": "Recall the drone. It hits anything on the way back.", "anim": "drone_recall", "startup": 6, "active": 1, "recovery": 14,
+    "sp3": { "part": "legs", "requires": "sp1", "name": "Come Home", "desc": "Recall the drone. It hits anything on the way back.", "anim": "drone_recall", "startup": 6, "active": 1, "recovery": 14,
              "effects": [ { "frame": 7, "drone": "recall" } ] },
-    "sp4": { "requires": "sp1", "name": "Hot Swap", "desc": "Trade places with your drone.", "anim": "drone_swap", "startup": 8, "active": 1, "recovery": 11,
+    "sp4": { "part": "arms", "requires": "sp1", "name": "Hot Swap", "desc": "Trade places with your drone.", "anim": "drone_swap", "startup": 8, "active": 1, "recovery": 11,
              "invuln": [7, 11], "effects": [ { "frame": 9, "drone": "swap" } ] },
 
     "super": { "name": "Swarm Protocol", "desc": "Unleash a storm of drones that home in from above.", "anim": "super", "startup": 8, "active": 34, "recovery": 24, "invuln": [1, 10],

@@ -40,28 +40,28 @@
   },
 
   "paths": [
-    { "id": "striker",   "name": "STRIKER",   "kit": "volt",    "desc": "Fireballs, uppercuts and long combos." },
-    { "id": "grappler",  "name": "GRAPPLER",  "kit": "crusher", "desc": "Command grabs and armored charges. Get close, stay close." },
-    { "id": "zoner",     "name": "ZONER",     "kit": "signal",  "desc": "Lasers, mines and turrets. Own the screen." },
-    { "id": "puppeteer", "name": "PUPPETEER", "kit": "hive",    "desc": "A drone that fights beside you." },
-    { "id": "tank",      "name": "TANK",      "kit": "bulwark", "desc": "Armor, counters and big shoves." },
-    { "id": "trickster", "name": "TRICKSTER", "kit": "glitch",  "desc": "Teleports, overheads, slides and fakes." }
+    { "id": "striker",   "name": "STRIKER", "stats": { "power": 30, "speed": 20, "charge": 20 },   "kit": "volt",    "desc": "Fireballs, uppercuts and long combos." },
+    { "id": "grappler",  "name": "GRAPPLER", "stats": { "power": 60, "speed": -50, "weight": 80, "armor": 10 },  "kit": "crusher", "desc": "Command grabs and armored charges. Get close, stay close." },
+    { "id": "zoner",     "name": "ZONER", "stats": { "charge": 70, "speed": 10, "armor": -25, "weight": -20 },     "kit": "signal",  "desc": "Lasers, mines and turrets. Own the screen." },
+    { "id": "puppeteer", "name": "PUPPETEER", "stats": { "charge": 40, "speed": 25, "power": -15 }, "kit": "hive",    "desc": "A drone that fights beside you." },
+    { "id": "tank",      "name": "TANK", "stats": { "armor": 60, "weight": 70, "speed": -45, "power": 10 },      "kit": "bulwark", "desc": "Armor, counters and big shoves." },
+    { "id": "trickster", "name": "TRICKSTER", "stats": { "speed": 70, "weight": -50, "armor": -25, "charge": 10 }, "kit": "glitch",  "desc": "Teleports, overheads, slides and fakes." }
   ],
   "upgrades": [
-    { "id": "RocketBoosters", "path": "trickster", "name": "Rocket Boosters", "category": "move", "input": "M+H (air)", "desc": "Gain an air dash.", "downside": "" },
-    { "id": "GrappleClaw", "path": "grappler", "name": "Grapple Claw", "category": "move", "input": "M+H+S", "desc": "Fire a claw that yanks the opponent to you.", "downside": "" },
-    { "id": "EmpBurst", "path": "puppeteer", "name": "EMP Burst", "category": "move", "input": "L+M+S", "desc": "Short-range blast that shoves the opponent away and erases projectiles.", "downside": "Costs half a meter bar." },
-    { "id": "ShockwaveStomp", "path": "tank", "name": "Shockwave Stomp", "category": "move", "input": "Down + M+H", "desc": "Stomp out a ground wave that hits low.", "downside": "" },
-    { "id": "Turret", "path": "zoner", "name": "Deployable Turret", "category": "move", "input": "Down + L+H", "desc": "Place a turret that fires slowly. One at a time.", "downside": "" },
-    { "id": "ChainLink", "path": "striker", "name": "Chain Link", "category": "combo", "input": "L > M > H > H", "desc": "Your L > M > H chain gains a 4th launching finisher.", "downside": "" },
-    { "id": "LauncherMod", "path": "striker", "name": "Launcher Mod", "category": "combo", "input": "Down + H", "desc": "Crouching Heavy launches for juggles.", "downside": "" },
-    { "id": "WallSplat", "path": "grappler", "name": "Wall Splat", "category": "combo", "input": "", "desc": "Heavy hits near the wall bounce the opponent back for a follow-up.", "downside": "" },
-    { "id": "CancelCircuit", "path": "striker", "name": "Cancel Circuit", "category": "combo", "input": "", "desc": "Cancel a special into another special once per combo.", "downside": "" },
-    { "id": "EchoStrike", "path": "puppeteer", "name": "Echo Strike", "category": "combo", "input": "", "desc": "Every 3rd hit of a combo repeats as a delayed afterimage hit.", "downside": "" },
-    { "id": "Overclock", "path": "trickster", "name": "Overclock", "category": "wild", "input": "", "desc": "Your robot runs 25% faster.", "downside": "You take 20% more damage." },
-    { "id": "RicochetCore", "path": "zoner", "name": "Ricochet Core", "category": "wild", "input": "", "desc": "Your projectiles bounce off walls once.", "downside": "Bounced shots can hit you too." },
-    { "id": "MagnetArms", "path": "grappler", "name": "Magnet Arms", "category": "wild", "input": "", "desc": "Your hits pull the opponent toward you.", "downside": "Their hits pull you in too." },
-    { "id": "BerserkerPlating", "path": "tank", "name": "Berserker Plating", "category": "wild", "input": "", "desc": "All your attacks absorb one hit.", "downside": "You can't block." },
-    { "id": "SelfDestruct", "path": "tank", "name": "Self-Destruct Protocol", "category": "wild", "input": "", "desc": "When KO'd you explode; the damage carries into the winner's next round.", "downside": "The KO still counts." }
+    { "id": "RocketBoosters", "part": "legs", "path": "trickster", "name": "Rocket Boosters", "category": "move", "input": "M+H (air)", "desc": "Gain an air dash.", "downside": "" },
+    { "id": "GrappleClaw", "part": "arms", "path": "grappler", "name": "Grapple Claw", "category": "move", "input": "M+H+S", "desc": "Fire a claw that yanks the opponent to you.", "downside": "" },
+    { "id": "EmpBurst", "part": "head", "path": "puppeteer", "name": "EMP Burst", "category": "move", "input": "L+M+S", "desc": "Short-range blast that shoves the opponent away and erases projectiles.", "downside": "Costs half a meter bar." },
+    { "id": "ShockwaveStomp", "part": "legs", "path": "tank", "name": "Shockwave Stomp", "category": "move", "input": "Down + M+H", "desc": "Stomp out a ground wave that hits low.", "downside": "" },
+    { "id": "Turret", "part": "chest", "path": "zoner", "name": "Deployable Turret", "category": "move", "input": "Down + L+H", "desc": "Place a turret that fires slowly. One at a time.", "downside": "" },
+    { "id": "ChainLink", "part": "arms", "path": "striker", "name": "Chain Link", "category": "combo", "input": "L > M > H > H", "desc": "Your L > M > H chain gains a 4th launching finisher.", "downside": "" },
+    { "id": "LauncherMod", "part": "legs", "path": "striker", "name": "Launcher Mod", "category": "combo", "input": "Down + H", "desc": "Crouching Heavy launches for juggles.", "downside": "" },
+    { "id": "WallSplat", "part": "chest", "path": "grappler", "name": "Wall Splat", "category": "combo", "input": "", "desc": "Heavy hits near the wall bounce the opponent back for a follow-up.", "downside": "" },
+    { "id": "CancelCircuit", "part": "head", "path": "striker", "name": "Cancel Circuit", "category": "combo", "input": "", "desc": "Cancel a special into another special once per combo.", "downside": "" },
+    { "id": "EchoStrike", "part": "arms", "path": "puppeteer", "name": "Echo Strike", "category": "combo", "input": "", "desc": "Every 3rd hit of a combo repeats as a delayed afterimage hit.", "downside": "" },
+    { "id": "Overclock", "part": "chest", "path": "trickster", "name": "Overclock", "category": "wild", "input": "", "desc": "Your robot runs 25% faster.", "downside": "You take 20% more damage." },
+    { "id": "RicochetCore", "part": "head", "path": "zoner", "name": "Ricochet Core", "category": "wild", "input": "", "desc": "Your projectiles bounce off walls once.", "downside": "Bounced shots can hit you too." },
+    { "id": "MagnetArms", "part": "arms", "path": "grappler", "name": "Magnet Arms", "category": "wild", "input": "", "desc": "Your hits pull the opponent toward you.", "downside": "Their hits pull you in too." },
+    { "id": "BerserkerPlating", "part": "chest", "path": "tank", "name": "Berserker Plating", "category": "wild", "input": "", "desc": "All your attacks absorb one hit.", "downside": "You can't block." },
+    { "id": "SelfDestruct", "part": "head", "path": "tank", "name": "Self-Destruct Protocol", "category": "wild", "input": "", "desc": "When KO'd you explode; the damage carries into the winner's next round.", "downside": "The KO still counts." }
   ]
 }

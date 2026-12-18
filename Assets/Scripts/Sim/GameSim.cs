@@ -87,6 +87,8 @@ namespace ScrapCircuit.Sim
             {
                 Robot = o.Robot, Wins = o.Wins, Meter = o.Meter, Upgrades = o.Upgrades, UpgradeCount = o.UpgradeCount,
                 Sp1 = o.Sp1, Sp2 = o.Sp2, Sp3 = o.Sp3, Sp4 = o.Sp4, SuperP1 = o.SuperP1, PathP1 = o.PathP1,
+                PartHead = o.PartHead, PartArms = o.PartArms, PartChest = o.PartChest, PartLegs = o.PartLegs,
+                StSpeed = o.StSpeed, StPower = o.StPower, StArmor = o.StArmor, StWeight = o.StWeight, StCharge = o.StCharge,
                 X = x, Facing = x <= 0 ? 1 : -1, Move = -1,
                 Health = Fx.Max(r.Health - o.CarryDamage, Fx.Permille(r.Health, T.CarryHealthFloor))
             };
@@ -277,10 +279,12 @@ namespace ScrapCircuit.Sim
 
         readonly int[] cardBuf = new int[64];
 
-        /// <summary>True when the fighter could take this card now: not owned, prerequisite owned, and for a special a free slot.</summary>
+        /// <summary>True when the fighter could take this part now: not owned, its body slot still holds the stock
+        /// part, its prerequisite is installed, and for a special there is a free special slot.</summary>
         public bool CardAvailable(int p, CardDef c)
         {
             ref FighterState f = ref S.F[p];
+            if (f.Part(c.Body) >= 0) return false;
             if (c.IsSpecial)
             {
                 if (c.Move < 0 || f.SlotOfMove(c.Move) != 0) return false;
@@ -355,38 +359,71 @@ namespace ScrapCircuit.Sim
             StartRound();
         }
 
+        /// <summary>Installs a body part: whatever was in its body slot comes off first.</summary>
         void ApplyCard(int p, int card)
         {
             CardDef c = Data.Card(card);
             if (c == null) return;
             ref FighterState f = ref S.F[p];
+            int old = f.Part(c.Body);
+            if (old == card) return;
+            if (old >= 0) RemoveCard(p, old);
             if (c.IsSpecial)
             {
                 if (f.SlotOfMove(c.Move) == 0)
                 {
-                    int slot = 4;
+                    int slot = 0;
                     for (int n = 4; n >= 1; n--) if (!f.Unlocked(n)) slot = n;      // first free slot
+                    if (slot == 0) return;                                           // four specials already
                     f.SetSp(slot, c.Move);
                 }
             }
             else f.Upgrades |= 1u << card;
-            // The first card with a path commits the build to it and brings that path's super.
+            f.SetPart(c.Body, card);
+            // The first part with a path commits the build to it and brings that path's super.
             if (f.Path < 0 && c.Path >= 0)
             {
                 f.PathP1 = c.Path + 1;
                 if (Data.Paths[c.Path].Super >= 0) f.SuperP1 = Data.Paths[c.Path].Super + 1;
             }
+            RecomputeStats(p);
         }
 
-        /// <summary>Training/debug: give or take away any card. Taking a special empties its slot.</summary>
-        public void SetCard(int p, int card, bool on)
+        void RemoveCard(int p, int card)
         {
             CardDef c = Data.Card(card);
             if (c == null) return;
             ref FighterState f = ref S.F[p];
-            if (on) { ApplyCard(p, card); return; }
             if (c.IsSpecial) { int slot = f.SlotOfMove(c.Move); if (slot != 0) f.SetSp(slot, -1); }
             else f.Upgrades &= ~(1u << card);
+            if (f.Part(c.Body) == card) f.SetPart(c.Body, -1);
+            RecomputeStats(p);
+        }
+
+        /// <summary>Stat totals are the sum over the installed parts, clamped to +/- Stat.Limit.</summary>
+        void RecomputeStats(int p)
+        {
+            ref FighterState f = ref S.F[p];
+            int sp = 0, pw = 0, ar = 0, wt = 0, ch = 0;
+            for (int b = 0; b < BodySlot.Count; b++)
+            {
+                CardDef c = Data.Card(f.Part(b));
+                if (c == null) continue;
+                sp += c.Stats[Stat.Speed]; pw += c.Stats[Stat.Power]; ar += c.Stats[Stat.Armor]; wt += c.Stats[Stat.Weight]; ch += c.Stats[Stat.Charge];
+            }
+            f.StSpeed = Fx.Clamp(sp, -Stat.Limit, Stat.Limit); f.StPower = Fx.Clamp(pw, -Stat.Limit, Stat.Limit);
+            f.StArmor = Fx.Clamp(ar, -Stat.Limit, Stat.Limit); f.StWeight = Fx.Clamp(wt, -Stat.Limit, Stat.Limit);
+            f.StCharge = Fx.Clamp(ch, -Stat.Limit, Stat.Limit);
+        }
+
+        /// <summary>A movement speed after the fighter's Speed stat.</summary>
+        int Spd(ref FighterState f, int v) { return v * (1000 + f.StSpeed) / 1000; }
+
+        /// <summary>Training/debug: install or remove any part. Installing replaces the part in the same body slot.</summary>
+        public void SetCard(int p, int card, bool on)
+        {
+            if (Data.Card(card) == null) return;
+            if (on) ApplyCard(p, card); else RemoveCard(p, card);
         }
 
         public bool HasCard(int p, int card)

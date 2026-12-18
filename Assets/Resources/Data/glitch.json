@@ -19,17 +19,17 @@
     "throw": { "name": "Kernel Panic", "anim": "throw", "startup": 5, "active": 2, "recovery": 22, "damage": 100, "launch": [70, 95],
                "throw": { "range": 1000, "techable": true, "hitFrame": 18, "recovery": 18 } },
 
-    "sp1": { "name": "Blink", "desc": "Short teleport. Hold back to blink away, otherwise blink through the opponent.", "anim": "blink", "startup": 7, "active": 1, "recovery": 11,
+    "sp1": { "part": "chest", "name": "Blink", "desc": "Short teleport. Hold back to blink away, otherwise blink through the opponent.", "anim": "blink", "startup": 7, "active": 1, "recovery": 11,
              "invuln": [5, 10], "effects": [ { "frame": 8, "teleport": "dir", "dist": 2100 } ] },
 
-    "sp2": { "name": "Skull Splitter", "desc": "Fast overhead that must be blocked standing.", "anim": "overhead", "startup": 17, "active": 4, "recovery": 15,
+    "sp2": { "part": "arms", "name": "Skull Splitter", "desc": "Fast overhead that must be blocked standing.", "anim": "overhead", "startup": 17, "active": 4, "recovery": 15,
              "guard": "high", "damage": 80, "hitstun": 24, "blockstun": 15, "pushback": 60, "hitbox": [200, 700, 1050, 1300] },
 
-    "sp3": { "name": "Data Slide", "desc": "Sliding low that knocks down.", "anim": "slide", "startup": 7, "active": 12, "recovery": 17,
+    "sp3": { "part": "legs", "name": "Data Slide", "desc": "Sliding low that knocks down.", "anim": "slide", "startup": 7, "active": 12, "recovery": 17,
              "guard": "low", "knockdown": true, "damage": 70, "hitstun": 22, "blockstun": 12, "pushback": 50,
              "hitbox": [200, 0, 900, 400], "motion": [ { "frames": [4, 19], "vx": 130 } ] },
 
-    "sp4": { "name": "Fake-Out", "desc": "Cancel the startup of any of your attacks into a quick feint.", "anim": "feint", "startup": 1, "active": 1, "recovery": 7,
+    "sp4": { "part": "head", "name": "Fake-Out", "desc": "Cancel the startup of any of your attacks into a quick feint.", "anim": "feint", "startup": 1, "active": 1, "recovery": 7,
              "feint": true, "meterGain": 0, "effects": [ { "frame": 1, "event": "feint" } ] },
 
     "super": { "name": "Segfault Rush", "desc": "Teleporting slash rush from both sides.", "anim": "super", "startup": 6, "active": 28, "recovery": 30, "invuln": [1, 22],

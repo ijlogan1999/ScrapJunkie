@@ -26,10 +26,10 @@
     "throw": { "name": "Shock Toss", "anim": "throw", "startup": 5, "active": 2, "recovery": 22, "damage": 120, "launch": [70, 90],
                "throw": { "range": 1000, "techable": true, "hitFrame": 20, "recovery": 20 } },
 
-    "sp1": { "name": "Volt Shot", "desc": "Fireball that crosses the screen.", "anim": "fireball", "startup": 13, "active": 1, "recovery": 30,
+    "sp1": { "part": "chest", "name": "Volt Shot", "desc": "Fireball that crosses the screen.", "anim": "fireball", "startup": 13, "active": 1, "recovery": 30,
              "effects": [ { "frame": 14, "spawn": "fireball", "x": 700, "y": 1100 } ] },
 
-    "sp2": { "name": "Thunder Upper", "desc": "Invincible rising anti-air uppercut.", "anim": "uppercut", "startup": 4, "active": 10, "recovery": 30,
+    "sp2": { "part": "arms", "name": "Thunder Upper", "desc": "Invincible rising anti-air uppercut.", "anim": "uppercut", "startup": 4, "active": 10, "recovery": 30,
              "invuln": [1, 7], "landRecovery": 14, "cancelSuper": false,
              "damage": 110, "hitstun": 24, "blockstun": 16, "pushback": 60, "launch": [40, 150],
              "hitboxes": [
@@ -38,11 +38,11 @@
              ],
              "effects": [ { "frame": 5, "vel": [30, 150] } ] },
 
-    "sp3": { "name": "Bolt Rush", "desc": "Advancing dash strike.", "anim": "dash_strike", "startup": 12, "active": 5, "recovery": 18,
+    "sp3": { "part": "head", "name": "Bolt Rush", "desc": "Advancing dash strike.", "anim": "dash_strike", "startup": 12, "active": 5, "recovery": 18,
              "damage": 90, "hitstun": 24, "blockstun": 16, "pushback": 80, "hitbox": [200, 900, 1000, 600],
              "motion": [ { "frames": [3, 16], "vx": 150 } ] },
 
-    "sp4": { "name": "Cyclone Kick", "desc": "Hopping spin kick, also usable in the air.", "anim": "spin_kick", "startup": 7, "active": 11, "recovery": 14,
+    "sp4": { "part": "legs", "name": "Cyclone Kick", "desc": "Hopping spin kick, also usable in the air.", "anim": "spin_kick", "startup": 7, "active": 11, "recovery": 14,
              "landRecovery": 8, "damage": 35, "hitstun": 18, "blockstun": 12, "pushback": 40,
              "hitboxes": [
                { "frames": [8, 10],  "box": [-200, 500, 1300, 700] },

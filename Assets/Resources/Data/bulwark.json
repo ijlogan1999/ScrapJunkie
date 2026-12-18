@@ -19,20 +19,20 @@
     "throw": { "name": "Shield Slam", "anim": "throw", "startup": 5, "active": 2, "recovery": 24, "damage": 140, "launch": [70, 90],
                "throw": { "range": 1250, "techable": true, "hitFrame": 22, "recovery": 22 } },
 
-    "sp1": { "name": "Shield Bash", "desc": "Advancing bash that smashes through projectiles.", "anim": "shield_bash", "startup": 11, "active": 5, "recovery": 17,
+    "sp1": { "part": "arms", "name": "Shield Bash", "desc": "Advancing bash that smashes through projectiles.", "anim": "shield_bash", "startup": 11, "active": 5, "recovery": 17,
              "projInvuln": [1, 16], "nullify": true, "damage": 90, "hitstun": 24, "blockstun": 20, "pushback": 100,
              "hitbox": [200, 400, 1000, 1700], "motion": [ { "frames": [4, 15], "vx": 105 } ] },
 
-    "sp2": { "name": "Iron Charge", "desc": "Heavy charge with armor that absorbs two hits.", "anim": "iron_charge", "startup": 18, "active": 10, "recovery": 28,
+    "sp2": { "part": "legs", "name": "Iron Charge", "desc": "Heavy charge with armor that absorbs two hits.", "anim": "iron_charge", "startup": 18, "active": 10, "recovery": 28,
              "armor": [1, 28, 2], "damage": 125, "hitstun": 26, "blockstun": 18, "pushback": 110, "launch": [100, 100],
              "hitbox": [200, 500, 1150, 1500], "motion": [ { "frames": [8, 28], "vx": 125 } ] },
 
-    "sp3": { "name": "Bastion Stance", "desc": "Counter stance. Get struck during it to retaliate with a huge blow.", "anim": "counter_stance", "startup": 3, "active": 24, "recovery": 22,
+    "sp3": { "part": "chest", "name": "Bastion Stance", "desc": "Counter stance. Get struck during it to retaliate with a huge blow.", "anim": "counter_stance", "startup": 3, "active": 24, "recovery": 22,
              "counter": { "frames": [4, 27], "move": "counter_hit" } },
     "counter_hit": { "name": "Bastion Breaker", "kind": "special", "anim": "counter_hit", "startup": 5, "active": 4, "recovery": 24,
              "damage": 125, "hitstun": 24, "blockstun": 14, "pushback": 90, "launch": [90, 130], "hitbox": [0, 400, 1500, 1600] },
 
-    "sp4": { "name": "Steam Vent", "desc": "Burst of steam that shoves the opponent far away.", "anim": "steam_vent", "startup": 8, "active": 5, "recovery": 24,
+    "sp4": { "part": "head", "name": "Steam Vent", "desc": "Burst of steam that shoves the opponent far away.", "anim": "steam_vent", "startup": 8, "active": 5, "recovery": 24,
              "damage": 30, "hitstun": 18, "blockstun": 16, "pushback": 260, "pushbackBlock": 200, "nullify": true,
              "hitbox": [-1200, 0, 2400, 2000], "effects": [ { "frame": 9, "event": "steam" } ] },
 
