@@ -48,6 +48,9 @@
              "invuln": [6, 12], "effects": [ { "frame": 9, "teleport": "rel", "dist": -3200 } ] },
 
     "super": { "name": "Orbital Sweep", "desc": "Full-screen laser that sweeps from the floor to the sky.", "anim": "super", "startup": 8, "active": 40, "recovery": 26, "invuln": [1, 10],
-               "effects": [ { "frame": 9, "spawn": "sweep_low", "x": 500, "y": 500 }, { "frame": 26, "spawn": "sweep_high", "x": 500, "y": 1500 } ] }
+               "effects": [ { "frame": 9, "spawn": "sweep_low", "x": 500, "y": 500 }, { "frame": 26, "spawn": "sweep_high", "x": 500, "y": 1500 } ] },
+    "seg_start": {"name": "Orbital", "desc": "Super start: a laser lance that reaches across the screen.", "anim": "laser_shot", "startup": 8, "active": 16, "recovery": 26, "damage": 32, "hitstun": 28, "blockstun": 22, "pushback": 4, "pushbackBlock": 30, "hitboxes": [{"frames": [9, 12], "box": [300, 1000, 3600, 350], "group": 0}, {"frames": [15, 18], "box": [300, 1000, 3600, 350], "group": 1}, {"frames": [21, 24], "box": [300, 1000, 3600, 350], "group": 2}], "invuln": [1, 10]},
+    "seg_mid": {"name": "Skyfall", "desc": "Super middle: a rain of four shots.", "anim": "arc_shot", "startup": 6, "active": 16, "recovery": 24, "damage": 26, "hitstun": 28, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [7, 9], "box": [200, 300, 1100, 1900], "group": 0}, {"frames": [12, 14], "box": [200, 300, 1100, 1900], "group": 1}, {"frames": [17, 19], "box": [200, 300, 1100, 1900], "group": 2}, {"frames": [22, 24], "box": [200, 300, 1100, 1900], "group": 3}]},
+    "seg_end": {"name": "Sweep", "desc": "Super end: a blast that throws them across the stage.", "anim": "super", "startup": 9, "active": 8, "recovery": 34, "damage": 135, "hitstun": 28, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [10, 17], "box": [200, 300, 1500, 1000], "group": 0}], "launch": [110, 110]}
   }
 }

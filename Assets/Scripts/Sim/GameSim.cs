@@ -86,7 +86,7 @@ namespace ScrapCircuit.Sim
             var f = new FighterState
             {
                 Robot = o.Robot, Wins = o.Wins, Meter = o.Meter, Upgrades = o.Upgrades, UpgradeCount = o.UpgradeCount,
-                Sp1 = o.Sp1, Sp2 = o.Sp2, Sp3 = o.Sp3, Sp4 = o.Sp4, SuperP1 = o.SuperP1, PathP1 = o.PathP1, SuperLightP1 = o.SuperLightP1, SuperMedP1 = o.SuperMedP1,
+                Sp1 = o.Sp1, Sp2 = o.Sp2, Sp3 = o.Sp3, Sp4 = o.Sp4, SuperP1 = o.SuperP1, PathP1 = o.PathP1, SuperMidP1 = o.SuperMidP1, SuperEndP1 = o.SuperEndP1,
                 PartHead = o.PartHead, PartArms = o.PartArms, PartChest = o.PartChest, PartLegs = o.PartLegs,
                 StSpeed = o.StSpeed, StPower = o.StPower, StArmor = o.StArmor, StWeight = o.StWeight, StCharge = o.StCharge,
                 X = x, Facing = x <= 0 ? 1 : -1, Move = -1,
@@ -410,36 +410,18 @@ namespace ScrapCircuit.Sim
             f.StSpeed = Fx.Clamp(sp, -Stat.Limit, Stat.Limit); f.StPower = Fx.Clamp(pw, -Stat.Limit, Stat.Limit);
             f.StArmor = Fx.Clamp(ar, -Stat.Limit, Stat.Limit); f.StWeight = Fx.Clamp(wt, -Stat.Limit, Stat.Limit);
             f.StCharge = Fx.Clamp(ch, -Stat.Limit, Stat.Limit);
-            // Supers follow the parts: torso = heavy, arms = light, legs = medium, each from that part's type.
-            f.SuperP1 = PartSuper(f.Part(BodySlot.Chest)) + 1;
-            f.SuperLightP1 = PartSuper(f.Part(BodySlot.Arms)) + 1;
-            f.SuperMedP1 = PartSuper(f.Part(BodySlot.Legs)) + 1;
+            // The super's three segments follow the parts: torso = start, arms = middle, legs = end.
+            f.SuperP1 = PartSuper(f.Part(BodySlot.Chest), 0) + 1;
+            f.SuperMidP1 = PartSuper(f.Part(BodySlot.Arms), 1) + 1;
+            f.SuperEndP1 = PartSuper(f.Part(BodySlot.Legs), 2) + 1;
         }
 
-        int PartSuper(int card)
+        int PartSuper(int card, int seg)
         {
             CardDef c = Data.Card(card);
-            return c != null && c.Path >= 0 && c.Path < Data.Paths.Count ? Data.Paths[c.Path].Super : -1;
-        }
-
-        /// <summary>Meter a super of this tier costs.</summary>
-        public int SuperCost(int tier, MoveDef m)
-        {
-            return tier == SuperTier.Light ? T.SuperLightCost : tier == SuperTier.Medium ? T.SuperMedCost : m.MeterCost;
-        }
-
-        /// <summary>Damage of a super of this tier, as permille of the full super.</summary>
-        public int SuperDamageScale(int tier)
-        {
-            return tier == SuperTier.Light ? T.SuperLightDamage : tier == SuperTier.Medium ? T.SuperMedDamage : 1000;
-        }
-
-        /// <summary>Damage scale for hits of the move a fighter is performing (1000 unless it is a light or medium super).</summary>
-        int TierScale(ref FighterState f)
-        {
-            if (f.SuperTier == SuperTier.Heavy || f.State != FState.Attack && f.State != FState.Throwing) return 1000;
-            if (f.Move < 0 || Data.Moves[f.Move].Kind != MoveKind.Super) return 1000;
-            return SuperDamageScale(f.SuperTier);
+            if (c == null || c.Path < 0 || c.Path >= Data.Paths.Count) return -1;
+            PathDef path = Data.Paths[c.Path];
+            return seg == 0 ? path.Super : seg == 1 ? path.SuperMid : path.SuperEnd;
         }
 
         /// <summary>A movement speed after the fighter's Speed stat.</summary>
@@ -474,18 +456,25 @@ namespace ScrapCircuit.Sim
             return air ? m.AirVersion : (m.GroundOk ? idx : -1);
         }
 
-        /// <summary>The fighter's heavy super (L+M+H): its torso's, or the robot's own basic super with a stock torso.</summary>
-        public int SuperFor(int p, bool air) { return SuperFor(p, SuperTier.Heavy, air); }
+        /// <summary>The move L+M+H starts: the super's first segment (the torso's, or the robot's own with a stock torso).</summary>
+        public int SuperFor(int p, bool air)
+        {
+            int idx = SuperSegment(p, 0);
+            if (idx < 0) return -1;
+            MoveDef m = Data.Moves[idx];
+            return air ? m.AirVersion : (m.GroundOk ? idx : -1);
+        }
 
-        /// <summary>The super of a tier (SuperTier), or -1. Light comes from the arms, medium from the legs.</summary>
-        public int SuperFor(int p, int tier, bool air)
+        /// <summary>Segment 0 (start, torso), 1 (middle, arms) or 2 (end, legs) of a fighter's super chain, or -1.
+        /// A stock body slot uses the robot's own basic segment.</summary>
+        public int SuperSegment(int p, int seg)
         {
             ref FighterState f = ref S.F[p];
-            int v = tier == SuperTier.Light ? f.SuperLightP1 : tier == SuperTier.Medium ? f.SuperMedP1 : f.SuperP1;
-            if (v > 0) { MoveDef m = Data.Moves[v - 1]; return air ? m.AirVersion : (m.GroundOk ? v - 1 : -1); }
-            if (tier != SuperTier.Heavy) return -1;
             var r = Data.Robots[f.Robot];
-            return air ? r.AirSlots[(int)Slot.Super] : r.Slots[(int)Slot.Super];
+            if (seg == 0) return f.SuperP1 > 0 ? f.SuperP1 - 1 : r.Slots[(int)Slot.Super];
+            if (seg == 1) return f.SuperMidP1 > 0 ? f.SuperMidP1 - 1 : r.SuperMid;
+            if (seg == 2) return f.SuperEndP1 > 0 ? f.SuperEndP1 - 1 : r.SuperEnd;
+            return -1;
         }
 
         // ---------------------------------------------------------------- training / debug API

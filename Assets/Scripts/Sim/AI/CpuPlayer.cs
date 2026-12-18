@@ -211,6 +211,14 @@ namespace ScrapCircuit.Sim
         };
 
         /// <summary>Highest-value attack that reaches and becomes active within maxStartup frames. Returns Slot.Count if none.</summary>
+        /// <summary>What the middle and end segments add when the super's start connects.</summary>
+        int ChainDamage(GameSim sim)
+        {
+            int total = 0;
+            for (int seg = 1; seg <= 2; seg++) { int i = sim.SuperSegment(P, seg); if (i >= 0) total += tab.Moves[i].Damage; }
+            return total;
+        }
+
         Slot BestAttack(GameSim sim, int dist, int need, int maxStartup, bool oppThrowable, int minTop, bool combo)
         {
             Slot best = Slot.Count; int bestScore = -1;
@@ -221,26 +229,27 @@ namespace ScrapCircuit.Sim
                 int idx = Usable(sim, s, false);
                 if (idx < 0) continue;
                 MoveInfo mi = tab.Moves[idx];
+                int dmg = mi.Damage + (s == Slot.Super ? ChainDamage(sim) : 0);
                 if (!mi.Attack || mi.Top < minTop && !mi.Proj) continue;
                 int startup = mi.First, score;
                 if (mi.Throw)
                 {
                     if (combo || !oppThrowable || dist > mi.Reach - 60) continue;
-                    score = mi.Damage - 10;
+                    score = dmg - 10;
                 }
                 else if (mi.Strike)
                 {
                     if (mi.Reach < need) continue;
-                    score = mi.Damage + (s <= Slot.S2H ? 70 : 0);
+                    score = dmg + (s <= Slot.S2H ? 70 : 0);
                 }
                 else
                 {
                     if (mi.ProjSpeed > 0) startup += dist / mi.ProjSpeed;
                     if (mi.SpawnActor >= 0 && data.Actors[mi.SpawnActor].Max > 0 && OwnActors(sim, mi.SpawnActor) >= data.Actors[mi.SpawnActor].Max) continue;
-                    score = mi.Damage;
+                    score = dmg;
                 }
                 if (startup > maxStartup) continue;
-                if (s == Slot.Super && !(o.Health <= mi.Damage * 2 || mi.Damage >= bestScore)) continue;
+                if (s == Slot.Super && !(o.Health <= dmg * 2 || dmg >= bestScore)) continue;
                 if (minTop > 0 && mi.Invuln) score += 100;
                 score += Rand(25);
                 if (score > bestScore) { bestScore = score; best = s; }
@@ -525,18 +534,6 @@ namespace ScrapCircuit.Sim
                 if (sup >= 0 && cur.CancelSuper && cur.Kind != MoveKind.Super && !tab.Moves[sup].Throw && (cur.Level >= 1 || Roll(40))
                     && (tab.Moves[sup].Proj || tab.Moves[sup].Reach >= pushed))
                 { Press(Chord(Slot.Super)); return Pop(); }
-                // No full super to spend: end the combo with the medium (legs) or light (arms) super instead.
-                if (sup < 0 && cur.CancelSuper && cur.Kind != MoveKind.Super && cur.Level >= 1 && Roll(60))
-                {
-                    for (int tier = SuperTier.Medium; tier >= SuperTier.Light; tier--)
-                    {
-                        int idx = sim.SuperFor(P, tier, false);
-                        if (idx < 0 || me.Meter < sim.SuperCost(tier, data.Moves[idx]) || tab.Moves[idx].Throw) continue;
-                        if (!(tab.Moves[idx].Proj || tab.Moves[idx].Reach >= pushed)) continue;
-                        Press(tier == SuperTier.Medium ? Btn.L | Btn.M | Btn.H | Btn.S : Btn.L | Btn.H | Btn.S);
-                        return Pop();
-                    }
-                }
             }
             if (cur.Kind == MoveKind.Normal && me.Y == 0)
             {

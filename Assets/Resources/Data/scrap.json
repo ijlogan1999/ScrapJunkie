@@ -19,16 +19,8 @@
     "throw": { "name": "Shock Toss", "anim": "throw", "startup": 5, "active": 2, "recovery": 22, "damage": 120, "launch": [70, 90],
                "throw": { "range": 1000, "techable": true, "hitFrame": 20, "recovery": 20 } },
 
-    "super": { "name": "Scrap Storm", "desc": "A rushing flurry of fists. Every path replaces it with its own super.", "anim": "super",
-               "startup": 8, "active": 26, "recovery": 30, "invuln": [1, 12],
-               "damage": 45, "hitstun": 24, "blockstun": 16, "pushback": 15,
-               "hitboxes": [
-                 { "frames": [9, 11],  "box": [200, 800, 1000, 700], "group": 0 },
-                 { "frames": [14, 16], "box": [200, 800, 1000, 700], "group": 1 },
-                 { "frames": [19, 21], "box": [200, 800, 1000, 700], "group": 2 },
-                 { "frames": [24, 26], "box": [200, 800, 1000, 700], "group": 3 },
-                 { "frames": [30, 34], "box": [200, 700, 1100, 900], "group": 4, "damage": 120, "launch": [70, 130] }
-               ],
-               "motion": [ { "frames": [5, 30], "vx": 70 } ] }
+    "super": {"name": "Scrap", "desc": "Super start: two straight punches.", "anim": "super", "startup": 8, "active": 14, "recovery": 26, "damage": 45, "hitstun": 28, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [9, 12], "box": [200, 800, 1000, 700], "group": 0}, {"frames": [17, 20], "box": [200, 800, 1000, 700], "group": 1}], "invuln": [1, 10], "motion": [{"frames": [5, 18], "vx": 70}]},
+    "super_mid": {"name": "Storm", "desc": "Super middle: a flurry of fists.", "anim": "dash_strike", "startup": 5, "active": 14, "recovery": 24, "damage": 35, "hitstun": 28, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [6, 8], "box": [200, 800, 1000, 700], "group": 0}, {"frames": [11, 13], "box": [200, 800, 1000, 700], "group": 1}, {"frames": [16, 18], "box": [200, 800, 1000, 700], "group": 2}], "motion": [{"frames": [3, 14], "vx": 40}]},
+    "super_end": {"name": "Slam", "desc": "Super end: one big launcher.", "anim": "uppercut", "startup": 8, "active": 5, "recovery": 34, "damage": 120, "hitstun": 28, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [9, 13], "box": [200, 700, 1100, 1000], "group": 0}], "launch": [70, 130]}
   }
 }

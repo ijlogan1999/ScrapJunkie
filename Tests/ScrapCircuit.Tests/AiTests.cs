@@ -214,7 +214,7 @@ namespace ScrapCircuit.Tests
                     {
                         sim.Step(a.Think(sim), b.Think(sim));
                         foreach (var e in sim.Events)
-                            if (e.Type == EventType.MoveStart && e.Player == 0) used.Add(Data.Moves[e.A].SlotName.Replace("_air", ""));
+                            if (e.Type == EventType.MoveStart && e.Player == 0) used.Add(Data.Moves[e.A].SlotName.Replace("_air", "").Replace("seg_start", "super"));   // a torso part's super start is the super
                     }
                 }
                 foreach (string slot in new[] { "sp1", "sp2", "sp3", "sp4", "super", "throw", "5L", "5M", "5H" })

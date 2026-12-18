@@ -46,6 +46,7 @@ namespace ScrapCircuit.Sim
                     {
                         string slot = data.Moves[e.A].SlotName;
                         if (slot.EndsWith("_air")) slot = slot.Substring(0, slot.Length - 4);
+                        if (slot == "seg_start") slot = "super";      // a torso part's super start counts as the super
                         int si = System.Array.IndexOf(GameData.SlotNames, slot);
                         if (si >= 0) st.SlotUses[si]++;
                     }

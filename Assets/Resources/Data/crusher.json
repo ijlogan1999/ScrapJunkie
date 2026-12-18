@@ -38,6 +38,9 @@
 
     "super": { "name": "Junkyard Piledriver", "desc": "Instant super grab for massive damage.", "anim": "super", "startup": 0, "active": 3, "recovery": 50,
                "damage": 380, "launch": [30, 170],
-               "throw": { "range": 1300, "techable": false, "hitFrame": 54, "recovery": 40 } }
+               "throw": { "range": 1300, "techable": false, "hitFrame": 54, "recovery": 40 } },
+    "seg_start": {"name": "Junkyard", "desc": "Super start: an armored shoulder charge.", "anim": "bulldozer", "startup": 9, "active": 6, "recovery": 28, "damage": 110, "hitstun": 32, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [10, 15], "box": [150, 700, 950, 900], "group": 0}], "invuln": [1, 6], "armor": [1, 15, 2], "motion": [{"frames": [4, 15], "vx": 95}]},
+    "seg_mid": {"name": "Compactor", "desc": "Super middle: two crushing squeezes.", "anim": "compactor", "startup": 7, "active": 10, "recovery": 26, "damage": 65, "hitstun": 30, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [8, 11], "box": [150, 700, 950, 1000], "group": 0}, {"frames": [14, 17], "box": [150, 700, 950, 1000], "group": 1}], "pullTo": 500},
+    "seg_end": {"name": "Piledriver", "desc": "Super end: one enormous slam.", "anim": "quake_slam", "startup": 10, "active": 4, "recovery": 40, "damage": 180, "hitstun": 28, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [11, 14], "box": [150, 300, 1000, 1400], "group": 0}], "knockdown": true}
   }
 }

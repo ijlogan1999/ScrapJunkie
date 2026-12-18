@@ -6,7 +6,6 @@ namespace ScrapCircuit.Sim
         {
             public int Type;    // 0 nothing, 1 move, 2 dash, 3 back dash, 4 air dash
             public int Move, Rank;
-            public int Tier;    // SuperTier for a super
         }
 
         static Act Nothing(int rank) { return new Act { Type = 0, Move = -1, Rank = rank }; }
@@ -51,17 +50,6 @@ namespace ScrapCircuit.Sim
 
             if (n >= 3)
             {
-                // Supers: all four buttons = medium (legs), L+H+S = light (arms), L+M+H = heavy (torso, or the basic one).
-                if (L && M && H && Sp)
-                {
-                    int mv = SuperFor(p, SuperTier.Medium, air);
-                    if (mv >= 0 && f.Meter >= SuperCost(SuperTier.Medium, Data.Moves[mv])) { Act a = MoveAct(mv, 3); a.Tier = SuperTier.Medium; return a; }
-                }
-                if (L && H && Sp && !M)
-                {
-                    int mv = SuperFor(p, SuperTier.Light, air);
-                    if (mv >= 0 && f.Meter >= SuperCost(SuperTier.Light, Data.Moves[mv])) { Act a = MoveAct(mv, 3); a.Tier = SuperTier.Light; return a; }
-                }
                 if (L && M && H)
                 {
                     int mv = SuperFor(p, air);
@@ -169,7 +157,12 @@ namespace ScrapCircuit.Sim
         {
             ref FighterState f = ref S.F[p];
             int chord = f.BufMask;
-            if (a.Type == 1) { f.SuperTier = a.Tier; StartMove(p, a.Move, cancel); }
+            if (a.Type == 1)
+            {
+                StartMove(p, a.Move, cancel);
+                // L+M+H begins the super chain at its first segment.
+                f.SuperSeg = Data.Moves[a.Move].Kind == MoveKind.Super ? 1 : 0;
+            }
             else if (a.Type == 4) StartAirDash(p);
             else StartDash(p, a.Type == 3);
             f.ActChord = chord; f.ActAge = 0;
@@ -193,7 +186,7 @@ namespace ScrapCircuit.Sim
             f.Move = idx; f.MoveFrame = 0; f.MoveHitMask = 0; f.Contact = 0; f.ContactAge = 0;
             f.ArmorLeft = mv.ArmorHits > 0 ? mv.ArmorHits : (f.Has(Upgrade.BerserkerPlating) && mv.HasHit ? 1 : 0);
             f.Crouching = mv.Crouch;
-            f.Meter -= mv.Kind == MoveKind.Super ? SuperCost(f.SuperTier, mv) : mv.MeterCost;
+            f.Meter -= mv.MeterCost;
             if (f.Meter < 0) f.Meter = 0;
             AddMeter(p, mv.MeterGain);
             Emit(EventType.MoveStart, p, f.X, f.Y, idx);
@@ -368,6 +361,7 @@ namespace ScrapCircuit.Sim
             ref FighterState f = ref S.F[p];
             var mv = Data.Moves[f.Move];
             int k = ++f.MoveFrame;
+            if (f.SuperSeg > 0 && k == Fx.Min(mv.LastActive + T.SuperLinkFrames, mv.Total) && TryChainSuper(p)) return;
             if (f.Contact != 0) f.ContactAge++;
             bool air = f.Y > 0 || f.Vy > 0;
             if (!air) f.Vx = 0;
@@ -376,6 +370,37 @@ namespace ScrapCircuit.Sim
             for (int i = 0; i < mv.Effects.Length; i++)
                 if (mv.Effects[i].Frame == k) DoEffect(p, mv.Effects[i]);
             if (k == mv.FirstActive && mv.HasHit) Emit(EventType.Swing, p, f.X, f.Y, mv.Level);
+        }
+
+        /// <summary>
+        /// The super is a chain: start (torso), middle (arms), end (legs). When a segment's active frames are over
+        /// and it connected (hit or blocked), the next segment starts straight away. After a clean hit the attacker
+        /// is also placed in front of the opponent so segments of different reach still link up.
+        /// </summary>
+        bool TryChainSuper(int p)
+        {
+            ref FighterState f = ref S.F[p];
+            ref FighterState v = ref S.F[1 - p];
+            int seg = f.SuperSeg;
+            MoveDef cur = Data.Moves[f.Move];
+            int next = cur.Kind == MoveKind.Super && seg < 3 ? SuperSegment(p, seg) : -1;
+            bool hit = v.State == FState.HitStun || v.State == FState.AirHit;
+            bool connected = hit || v.State == FState.BlockStun;
+            if (next < 0 || !connected || f.Y > 0 || !Data.Moves[next].GroundOk) { f.SuperSeg = 0; return false; }
+            MoveDef nm = Data.Moves[next];
+            if (hit)
+            {
+                int dir = v.X >= f.X ? 1 : -1;
+                int limit = T.StageHalf - Robot(p).BodyHalf;
+                int to = Fx.Clamp(v.X - dir * T.SuperTrackDist, -limit, limit);
+                if (Fx.Abs(to - f.X) > 400) Emit(EventType.Teleport, p, f.X, f.Y, to);
+                f.X = to; f.Facing = dir; f.PushVx = 0;
+                // Keep a grounded opponent reeling until the next segment can reach them.
+                if (v.State == FState.HitStun && v.StateTimer < nm.Startup + 4) v.StateTimer = nm.Startup + 4;
+            }
+            StartMove(p, next, true);
+            f.SuperSeg = seg + 1;
+            return true;
         }
 
         void DoEffect(int p, EffectDef e)
@@ -430,7 +455,7 @@ namespace ScrapCircuit.Sim
                 if (f.ThrowBack) f.Facing = -f.Facing;
                 int limit = T.StageHalf - Robot(1 - p).BodyHalf;
                 o.X = Fx.Clamp(f.X + f.Facing * (Robot(p).BodyHalf + Robot(1 - p).BodyHalf), -limit, limit);
-                int dmg = ScaleDamage(1 - p, Fx.Permille(Fx.Permille(mv.Hit.Damage, TierScale(ref f)), 1000 + f.StPower), mv.Hit.Level);
+                int dmg = ScaleDamage(1 - p, Fx.Permille(mv.Hit.Damage, 1000 + f.StPower), mv.Hit.Level);
                 DealDamage(1 - p, dmg);
                 o.ComboHits++; o.ComboDamage += dmg;
                 AddMeter(p, Fx.Permille(dmg, T.MeterHitAtk)); AddMeter(1 - p, Fx.Permille(dmg, T.MeterHitVic));

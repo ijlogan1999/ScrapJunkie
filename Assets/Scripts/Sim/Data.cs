@@ -136,16 +136,11 @@ namespace ScrapCircuit.Sim
         public const int Limit = 400;
     }
 
-    /// <summary>Super tiers. Heavy is the full-meter super; light and medium cost less and hit for less.</summary>
-    public static class SuperTier
-    {
-        public const int Heavy = 0, Light = 1, Medium = 2;
-    }
-
     /// <summary>An upgrade path (archetype). Its kit is a robot data file whose specials and super the path grants.</summary>
     public sealed class PathDef
     {
-        public int Index, Kit = -1, Super = -1;
+        /// <summary>Super is the start segment this type's torso grants; SuperMid (arms) and SuperEnd (legs) follow.</summary>
+        public int Index, Kit = -1, Super = -1, SuperMid = -1, SuperEnd = -1;
         public string Id, Name, Desc, KitId;
         /// <summary>What each part of this path adds to the stats (indexed by Stat).</summary>
         public int[] Stats = new int[Stat.Count];
@@ -179,6 +174,8 @@ namespace ScrapCircuit.Sim
         public int DroneActor = -1;
         /// <summary>This robot's own special n (1..4): the ground move, or the air move when it is air-only. -1 if none.</summary>
         public int[] SpecialMove = { -1, -1, -1, -1, -1 };
+        /// <summary>The robot's own middle and end super segments (its "super" slot is the start), or -1.</summary>
+        public int SuperMid = -1, SuperEnd = -1;
         public Dictionary<string, int> MoveByName = new Dictionary<string, int>();
 
         public int MoveIndex(Slot s) { return Slots[(int)s]; }
@@ -199,8 +196,9 @@ namespace ScrapCircuit.Sim
         public int KnockdownFrames = 30, GetupFrames = 12, ThrowProtect = 6;
         public int TechWindow = 7, TechBuffer = 8, TechRecover = 20, TechPush = 60;
         public int ParryMeter = 150, ParryRecover = 4, ParryStun = 26, ParryHitstop = 10;
-        /// <summary>Meter cost and damage (permille of the full super) of the light and medium supers.</summary>
-        public int SuperLightCost = 400, SuperLightDamage = 450, SuperMedCost = 700, SuperMedDamage = 700;
+        /// <summary>Super chain: frames after a segment's last active frame when the next one starts, and how far
+        /// in front of a hit opponent the attacker is placed for it.</summary>
+        public int SuperLinkFrames = 3, SuperTrackDist = 650;
         public int MeterMax = 1000, MeterHitAtk = 900, MeterBlockAtk = 300, MeterHitVic = 600;
         public int RoundSeconds = 99, RoundsToWin = 5, MaxUpgrades = 4;
         public int IntroFrames = 90, KoFrames = 150, KoSlowFrames = 60, RoundEndFrames = 90, CardFrames = 900, CardGrace = 20;
@@ -322,12 +320,25 @@ namespace ScrapCircuit.Sim
 
         void BuildCards(JsonValue u)
         {
+            foreach (RobotDef r in Robots)
+            {
+                int i;
+                r.SuperMid = moveIds.TryGetValue(r.Id + ".super_mid", out i) ? i : -1;
+                r.SuperEnd = moveIds.TryGetValue(r.Id + ".super_end", out i) ? i : -1;
+            }
             if (u.Has("paths"))
                 foreach (var jp in u.Arr("paths"))
                 {
                     var p = new PathDef { Index = Paths.Count, Id = jp.Str("id"), Name = jp.Str("name", jp.Str("id")), Desc = jp.Str("desc", ""), KitId = jp.Str("kit", "") };
                     p.Kit = RobotIndex(p.KitId);
-                    if (p.Kit >= 0) p.Super = FindMove(p.KitId, "super");
+                    if (p.Kit >= 0)
+                    {
+                        // A kit's super segments are its seg_start / seg_mid / seg_end moves.
+                        p.Super = FindMove(p.KitId, "seg_start");
+                        if (p.Super < 0) p.Super = FindMove(p.KitId, "super");
+                        p.SuperMid = FindMove(p.KitId, "seg_mid");
+                        p.SuperEnd = FindMove(p.KitId, "seg_end");
+                    }
                     if (jp.Has("stats")) ReadStats(jp["stats"], p.Stats);
                     Paths.Add(p);
                 }
@@ -484,7 +495,7 @@ namespace ScrapCircuit.Sim
             if (kind != null) m.Kind = (MoveKind)Enum.Parse(typeof(MoveKind), kind, true);
             else if (isNormal || baseSlot == "chain4") m.Kind = MoveKind.Normal;
             else if (baseSlot.StartsWith("sp") || baseSlot == "emp" || baseSlot == "grapple" || baseSlot == "stomp") m.Kind = MoveKind.Special;
-            else if (baseSlot == "super") m.Kind = MoveKind.Super;
+            else if (baseSlot == "super" || baseSlot.StartsWith("super_") || baseSlot.StartsWith("seg_")) m.Kind = MoveKind.Super;
             else if (j.Has("throw")) m.Kind = MoveKind.Throw;
             else m.Kind = MoveKind.Util;
 
@@ -505,9 +516,11 @@ namespace ScrapCircuit.Sim
             m.CancelSpecial = j.Bool("cancelSpecial", m.Kind == MoveKind.Normal);
             m.CancelSuper = j.Bool("cancelSuper", m.Kind == MoveKind.Normal || m.Kind == MoveKind.Special);
             m.LandRecovery = j.Int("landRecovery", air ? T.LandFrames : 8);
-            m.MeterCost = j.Int("meterCost", m.Kind == MoveKind.Super ? T.MeterMax : 0);
+            // Only the first segment of a super costs meter and freezes the screen; middles and ends follow for free.
+            bool follow = baseSlot.EndsWith("_mid") || baseSlot.EndsWith("_end");
+            m.MeterCost = j.Int("meterCost", m.Kind == MoveKind.Super && !follow ? T.MeterMax : 0);
             m.MeterGain = j.Int("meterGain", m.Kind == MoveKind.Special ? 20 : 0);
-            m.SuperFreeze = j.Int("superFreeze", m.Kind == MoveKind.Super ? 40 : 0);
+            m.SuperFreeze = j.Int("superFreeze", m.Kind == MoveKind.Super && !follow ? 40 : 0);
 
             var arm = j["armor"]; if (arm != null) { m.ArmorFrom = arm.At(0); m.ArmorTo = arm.At(1); m.ArmorHits = arm.At(2, 1); }
             var inv = j["invuln"]; if (inv != null) { m.InvulnFrom = inv.At(0); m.InvulnTo = inv.At(1); }

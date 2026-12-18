@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using ScrapCircuit.Sim;
 using Xunit;
@@ -57,7 +58,7 @@ namespace ScrapCircuit.Tests
             Assert.Equal(0, BuildRules.SpecialCount(r.P1));
             for (int n = 1; n <= 4; n++) { Assert.Equal(-1, r.Sim.SpecialFor(0, n, false)); Assert.Equal(-1, r.Sim.SpecialFor(0, n, true)); }
             Assert.True(r.Sim.SuperFor(0, false) >= 0);
-            Assert.Equal("Scrap Storm", D.Moves[r.Sim.SuperFor(0, false)].Name);
+            Assert.Equal("Scrap", D.Moves[r.Sim.SuperFor(0, false)].Name);
             // Pressing Special with nothing installed does nothing.
             r.Place(-800, 800);
             r.Step(Rig.S); r.Step(0, 0, 3);
@@ -92,111 +93,119 @@ namespace ScrapCircuit.Tests
 
         static CardDef PartOf(int path, int body) { return D.Cards.First(c => c.IsSpecial && c.Path == path && c.Body == body); }
 
+        static string SegName(Rig r, int seg) { int i = r.Sim.SuperSegment(0, seg); return i < 0 ? null : D.Moves[i].Name; }
+
         [Fact]
-        public void SupersComeFromTorsoArmsAndLegs()
+        public void SuperSegmentsComeFromTorsoArmsAndLegs()
         {
             var r = new Rig("scrap", "scrap");
-            int basic = r.Sim.SuperFor(0, SuperTier.Heavy, false);
-            Assert.Equal("Scrap Storm", D.Moves[basic].Name);
-            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Light, false));
-            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Medium, false));
+            // Stock robot: its own basic start, middle and end.
+            Assert.Equal("Scrap", SegName(r, 0)); Assert.Equal("Storm", SegName(r, 1)); Assert.Equal("Slam", SegName(r, 2));
+            Assert.Equal(r.Sim.SuperSegment(0, 0), r.Sim.SuperFor(0, false));
 
             int grappler = D.PathIndex("grappler"), striker = D.PathIndex("striker"), trickster = D.PathIndex("trickster"), tank = D.PathIndex("tank");
-            // A head brings no super.
+            foreach (PathDef p in D.Paths) { Assert.True(p.Super >= 0 && p.SuperMid >= 0 && p.SuperEnd >= 0, p.Id + " is missing a super segment"); }
+            // A head changes nothing.
             r.Sim.SetCard(0, PartOf(tank, BodySlot.Head).Id, true);
-            Assert.Equal(basic, r.Sim.SuperFor(0, SuperTier.Heavy, false));
-            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Light, false));
-            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Medium, false));
-            // Torso = heavy, arms = light, legs = medium, each from that part's own type.
+            Assert.Equal("Scrap", SegName(r, 0)); Assert.Equal("Storm", SegName(r, 1)); Assert.Equal("Slam", SegName(r, 2));
+            // Torso = start, arms = middle, legs = end, each from that part's own type.
             r.Sim.SetCard(0, PartOf(grappler, BodySlot.Chest).Id, true);
-            Assert.Equal(D.Paths[grappler].Super, r.Sim.SuperFor(0, SuperTier.Heavy, false));
+            Assert.Equal(D.Paths[grappler].Super, r.Sim.SuperSegment(0, 0));
+            Assert.Equal("Storm", SegName(r, 1));
             r.Sim.SetCard(0, PartOf(striker, BodySlot.Arms).Id, true);
-            Assert.Equal(D.Paths[striker].Super, r.Sim.SuperFor(0, SuperTier.Light, false));
+            Assert.Equal(D.Paths[striker].SuperMid, r.Sim.SuperSegment(0, 1));
             r.Sim.SetCard(0, PartOf(trickster, BodySlot.Legs).Id, true);
-            Assert.Equal(D.Paths[trickster].Super, r.Sim.SuperFor(0, SuperTier.Medium, false));
-            Assert.Equal(D.Paths[grappler].Super, r.Sim.SuperFor(0, SuperTier.Heavy, false));
-            // An upgrade part counts too, and removing a part takes its super away.
+            Assert.Equal(D.Paths[trickster].SuperEnd, r.Sim.SuperSegment(0, 2));
+            Assert.Equal("Junkyard", SegName(r, 0)); Assert.Equal("Thunder", SegName(r, 1)); Assert.Equal("Rush", SegName(r, 2));
+            // An upgrade part counts too, and removing a part brings the basic segment back.
             CardDef armsUpgrade = D.Cards.First(c => !c.IsSpecial && c.Body == BodySlot.Arms && c.Path != striker);
             r.Sim.SetCard(0, armsUpgrade.Id, true);
-            Assert.Equal(D.Paths[armsUpgrade.Path].Super, r.Sim.SuperFor(0, SuperTier.Light, false));
+            Assert.Equal(D.Paths[armsUpgrade.Path].SuperMid, r.Sim.SuperSegment(0, 1));
             r.Sim.SetCard(0, armsUpgrade.Id, false);
-            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Light, false));
-            r.Sim.SetCard(0, PartOf(grappler, BodySlot.Chest).Id, false);
-            Assert.Equal(basic, r.Sim.SuperFor(0, SuperTier.Heavy, false));
+            Assert.Equal("Storm", SegName(r, 1));
+            // All 21 segment moves are distinct.
+            var all = D.Paths.SelectMany(p => new[] { p.Super, p.SuperMid, p.SuperEnd }).Concat(new[] { D.Robots[D.RobotIndex("scrap")].Slots[(int)Slot.Super], D.Robots[D.RobotIndex("scrap")].SuperMid, D.Robots[D.RobotIndex("scrap")].SuperEnd }).ToList();
+            Assert.Equal(21, all.Distinct().Count());
         }
 
-        [Fact]
-        public void SuperInputsAndMeterCosts()
-        {
-            int striker = D.PathIndex("striker");
-            int sup = D.Paths[striker].Super;
-            int light = Rig.L | Rig.H | Rig.S, medium = Rig.L | Rig.M | Rig.H | Rig.S, heavy = Rig.L | Rig.M | Rig.H;
-            var T = D.T;
-
-            var r = new Rig("scrap", "scrap");
-            r.Place(-2500, 2500);
-            r.Sim.SetCard(0, PartOf(striker, BodySlot.Arms).Id, true);
-            r.Sim.SetCard(0, PartOf(striker, BodySlot.Legs).Id, true);
-            // Not enough meter: no super.
-            r.Sim.SetMeter(0, T.SuperLightCost - 1);
-            r.Step(light); r.Step(0, 0, 4);
-            Assert.NotEqual(sup, r.P1.Move);
-            Assert.True(r.Until(() => r.P1.Move < 0 && r.P1.State == FState.Idle, 200));
-            // Light super from the arms.
-            r.Sim.SetMeter(0, T.SuperLightCost + 50);
-            r.Step(light);
-            Assert.True(r.Until(() => r.P1.Move == sup, 12));
-            Assert.Equal(SuperTier.Light, r.P1.SuperTier);
-            Assert.InRange(r.P1.Meter, 0, 50 + 60);
-            Assert.True(r.Until(() => r.P1.Move < 0 && r.P1.State == FState.Idle, 600));
-            // Medium super from the legs.
-            r.Sim.SetMeter(0, T.SuperMedCost);
-            r.Step(medium);
-            Assert.True(r.Until(() => r.P1.Move == sup, 12));
-            Assert.Equal(SuperTier.Medium, r.P1.SuperTier);
-            Assert.True(r.Until(() => r.P1.Move < 0 && r.P1.State == FState.Idle, 600));
-            // Heavy super is still the basic one: the torso is stock.
-            r.Sim.SetMeter(0, T.MeterMax);
-            r.Step(heavy);
-            Assert.True(r.Until(() => r.P1.Move == r.Sim.SuperFor(0, false), 12));
-            Assert.Equal(SuperTier.Heavy, r.P1.SuperTier);
-            Assert.Equal("Scrap Storm", D.Moves[r.P1.Move].Name);
-
-            // A stock robot has no light or medium super at all.
-            var b = new Rig("scrap", "scrap");
-            b.Place(-2500, 2500);
-            b.Sim.SetMeter(0, T.MeterMax);
-            b.Step(light); b.Step(0, 0, 6);
-            Assert.True(b.P1.Move < 0 || D.Moves[b.P1.Move].Kind != MoveKind.Super);
-        }
-
-        static int SuperDamage(int path, int body, int chord, int dist)
+        /// <summary>Builds P1 from a torso, arms and legs type (-1 = stock), fires the super and reports what happened.</summary>
+        static (int damage, List<int> moves, int meterAfterStart) RunSuper(int torso, int arms, int legs, int dist, int p2Input = 0)
         {
             var r = new Rig("scrap", "scrap");
             r.Place(-dist / 2, dist / 2);
-            r.Sim.SetCard(0, PartOf(path, body).Id, true);
+            if (torso >= 0) r.Sim.SetCard(0, PartOf(torso, BodySlot.Chest).Id, true);
+            if (arms >= 0) r.Sim.SetCard(0, PartOf(arms, BodySlot.Arms).Id, true);
+            if (legs >= 0) r.Sim.SetCard(0, PartOf(legs, BodySlot.Legs).Id, true);
             r.Sim.SetMeter(0, D.T.MeterMax);
             int hp = r.P2.Health;
-            r.Step(chord);
-            r.Step(0, 0, 420);
-            return hp - r.P2.Health;
+            var moves = new List<int>();
+            r.Step(Rig.L | Rig.M | Rig.H, p2Input);
+            int meter = -1;
+            for (int i = 0; i < 420; i++)
+            {
+                r.Step(0, p2Input);
+                if (r.P1.Move >= 0 && (moves.Count == 0 || moves[moves.Count - 1] != r.P1.Move)) { moves.Add(r.P1.Move); if (meter < 0) meter = r.P1.Meter; }
+            }
+            return (hp - r.P2.Health, moves, meter);
         }
 
         [Fact]
-        public void LightAndMediumSupersHitForLessThanTheHeavyOne()
+        public void SuperChainsStartMiddleEndForEveryCombinationOfParts()
         {
-            int light = Rig.L | Rig.H | Rig.S, medium = Rig.L | Rig.M | Rig.H | Rig.S, heavy = Rig.L | Rig.M | Rig.H;
-            int compared = 0;
-            for (int path = 0; path < 6; path++)
+            var seen = new HashSet<string>();
+            for (int torso = -1; torso < 6; torso++)
+                for (int arms = -1; arms < 6; arms++)
+                    for (int legs = -1; legs < 6; legs++)
+                    {
+                        var res = RunSuper(torso, arms, legs, 800);
+                        string label = "torso " + torso + " arms " + arms + " legs " + legs;
+                        Assert.True(res.moves.Count == 3, label + ": performed " + res.moves.Count + " segments");
+                        var rig = new Rig("scrap", "scrap");
+                        int scrap = D.RobotIndex("scrap");
+                        Assert.Equal(torso < 0 ? D.Robots[scrap].Slots[(int)Slot.Super] : D.Paths[torso].Super, res.moves[0]);
+                        Assert.Equal(arms < 0 ? D.Robots[scrap].SuperMid : D.Paths[arms].SuperMid, res.moves[1]);
+                        Assert.Equal(legs < 0 ? D.Robots[scrap].SuperEnd : D.Paths[legs].SuperEnd, res.moves[2]);
+                        // Every segment has to land: the total is more than any two segments could do.
+                        Assert.InRange(res.damage, 150, 520);
+                        seen.Add(string.Join(",", res.moves));
+                    }
+            Assert.Equal(7 * 7 * 7, seen.Count);      // a different super for every combination of parts
+        }
+
+        [Fact]
+        public void SuperCostsTheWholeMeterOnceAndSegmentsAreFree()
+        {
+            var res = RunSuper(D.PathIndex("striker"), D.PathIndex("tank"), D.PathIndex("trickster"), 800);
+            Assert.Equal(3, res.moves.Count);
+            Assert.InRange(res.meterAfterStart, 0, 80);
+            foreach (int m in res.moves.Skip(1)) { Assert.Equal(0, D.Moves[m].MeterCost); Assert.Equal(0, D.Moves[m].SuperFreeze); }
+            Assert.Equal(D.T.MeterMax, D.Moves[res.moves[0]].MeterCost);
+        }
+
+        [Fact]
+        public void WhiffedSuperStopsAfterItsStart()
+        {
+            // From far away the start misses, so the middle and end never come out.
+            for (int torso = -1; torso < 6; torso++)
             {
-                int h = SuperDamage(path, BodySlot.Chest, heavy, 700);
-                if (h <= 0) continue;                // this super does not connect from a standing start at this range
-                int m = SuperDamage(path, BodySlot.Legs, medium, 700), l = SuperDamage(path, BodySlot.Arms, light, 700);
-                Assert.True(l > 0 && m > 0, D.Paths[path].Id + ": light " + l + " medium " + m);
-                Assert.True(l < m && m < h, D.Paths[path].Id + ": expected light < medium < heavy, got " + l + " " + m + " " + h);
-                compared++;
+                if (torso == D.PathIndex("zoner")) continue;      // the zoner start is a full-screen lance
+                var res = RunSuper(torso, 0, 0, 5200);
+                Assert.Equal(0, res.damage);
+                Assert.Single(res.moves);
             }
-            Assert.True(compared >= 3, "only " + compared + " supers could be compared");
+            // The zoner's lance connects from range and the attacker closes in for the rest.
+            var far = RunSuper(D.PathIndex("zoner"), -1, -1, 3000);
+            Assert.Equal(3, far.moves.Count);
+            Assert.True(far.damage > 150, "zoner chain from range did " + far.damage);
+        }
+
+        [Fact]
+        public void BlockedSuperStillRunsItsChainButDoesLittleDamage()
+        {
+            var open = RunSuper(-1, -1, -1, 800);
+            var blocked = RunSuper(-1, -1, -1, 800, Rig.Rt);     // P2 faces left, so right is back
+            Assert.True(blocked.moves.Count >= 2, "blocked chain stopped after " + blocked.moves.Count);
+            Assert.True(blocked.damage < open.damage / 3, blocked.damage + " vs " + open.damage);
         }
 
         [Fact]
@@ -467,8 +476,8 @@ namespace ScrapCircuit.Tests
             r.SkipIntro();
             r.Sim.SetCard(0, D.CoreCard(2), true);
             r.Sim.SetCard(0, PartOf(1, BodySlot.Arms).Id, true);
-            int sp = r.P1.SpMove(1), sup = r.Sim.SuperFor(0, false), lightSup = r.Sim.SuperFor(0, SuperTier.Light, false);
-            Assert.Equal(D.Paths[2].Super, sup); Assert.Equal(D.Paths[1].Super, lightSup);
+            int sp = r.P1.SpMove(1), sup = r.Sim.SuperFor(0, false), midSeg = r.Sim.SuperSegment(0, 1);
+            Assert.Equal(D.Paths[2].Super, sup); Assert.Equal(D.Paths[1].SuperMid, midSeg);
             KillP2(r);
             Assert.True(r.Until(() => r.St.M.Phase == Phase.CardPick, 600));
             PickCard(r, 0);
@@ -476,7 +485,7 @@ namespace ScrapCircuit.Tests
             Assert.Equal(sp, r.P1.SpMove(1));
             Assert.Equal(2, r.P1.Path);
             Assert.Equal(sup, r.Sim.SuperFor(0, false));
-            Assert.Equal(lightSup, r.Sim.SuperFor(0, SuperTier.Light, false));
+            Assert.Equal(midSeg, r.Sim.SuperSegment(0, 1));
         }
 
         [Fact]

@@ -38,6 +38,9 @@
 
     "super": { "name": "Fortress Breaker", "desc": "Armored mega punch that blasts the opponent off the wall.", "anim": "super", "startup": 12, "active": 6, "recovery": 40,
                "armor": [1, 18, 3], "damage": 260, "hitstun": 30, "blockstun": 22, "pushback": 150, "launch": [140, 140], "wallBounce": true,
-               "hitbox": [200, 500, 1500, 1600], "motion": [ { "frames": [3, 14], "vx": 140 } ] }
+               "hitbox": [200, 500, 1500, 1600], "motion": [ { "frames": [3, 14], "vx": 140 } ] },
+    "seg_start": {"name": "Fortress", "desc": "Super start: a heavily armored shield bash.", "anim": "shield_bash", "startup": 10, "active": 6, "recovery": 30, "damage": 115, "hitstun": 32, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [11, 16], "box": [150, 700, 950, 1000], "group": 0}], "armor": [1, 16, 3], "motion": [{"frames": [5, 16], "vx": 80}]},
+    "seg_mid": {"name": "Iron", "desc": "Super middle: an armored charge.", "anim": "iron_charge", "startup": 8, "active": 8, "recovery": 26, "damage": 125, "hitstun": 32, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [9, 16], "box": [150, 700, 1000, 1000], "group": 0}], "armor": [1, 16, 2], "motion": [{"frames": [4, 16], "vx": 70}]},
+    "seg_end": {"name": "Breaker", "desc": "Super end: a wall-bouncing haymaker.", "anim": "steam_vent", "startup": 11, "active": 5, "recovery": 40, "damage": 170, "hitstun": 28, "blockstun": 22, "pushback": 8, "pushbackBlock": 30, "hitboxes": [{"frames": [12, 16], "box": [150, 600, 1100, 1100], "group": 0}], "launch": [90, 120], "wallBounce": true}
   }
 }
