@@ -32,10 +32,12 @@ Resume any session with: "continue from PROGRESS.md".
   slot and part type), five CPU difficulties (Easy, Novice, Intermediate, Hard, Expert). 288 tests pass.
 
 ## In progress
-- WAITING ON THE OWNER (checkpoint 1): first open in Unity. Nothing Unity-side has ever been run.
+- Ian has played it in Unity (2026-12-18). Waiting on his retest of playtest pass 1. Open from his feedback:
+  trading attacks feels clunky, hitboxes may not match the models (F1 in training shows them), new moves reuse
+  old animation clips, the CPU does not use part moves, parts should change the feel more.
 
 ## Next
-- Fix whatever the first Unity open reports (errors first).
+- Fix whatever the retest reports (errors first).
 - Path balance: quick Hard-vs-Hard run has striker and grappler starts winning far less than zoner,
   puppeteer and tank starts (one seed only; run the full headless set before tuning).
 - Part names: parts are still named after their move ("Thunder Upper"); proper part names and icons
