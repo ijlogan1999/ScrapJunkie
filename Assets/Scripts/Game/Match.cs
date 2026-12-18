@@ -35,6 +35,7 @@ namespace ScrapCircuit.Game
         public uint Seed;                    // 0 = from the clock
         public int RoundsToWin, RoundSeconds;   // 0 = defaults from tuning
         public string Title0, Title1;        // optional name overrides for the HUD
+        public int[] Build0, Build1;         // cards a fighter starts with (arcade opponents); null = blank SCRAPPER
     }
 
     /// <summary>
@@ -77,7 +78,9 @@ namespace ScrapCircuit.Game
                 Seed = setup.Seed != 0 ? setup.Seed : (uint)(DateTime.Now.Ticks & 0x7fffffff) | 1u,
                 Training = setup.Mode == MatchMode.Training,
                 RoundsToWin = setup.RoundsToWin,
-                RoundSeconds = setup.RoundSeconds
+                RoundSeconds = setup.RoundSeconds,
+                Build0 = setup.Build0,
+                Build1 = setup.Build1
             };
             Sim = new GameSim(data, cfg);
             Inputs[0] = setup.Input0 ?? new HumanInput(app.Input.Players[0]);
@@ -86,9 +89,9 @@ namespace ScrapCircuit.Game
             Mats.BeginScope();
             World = new GameObject("MatchWorld");
             Stage = StageBuilder.Build(setup.Stage, World.transform, app.MainCamera);
-            bool mirror = cfg.Robot0 == cfg.Robot1;
-            Robots[0] = new RobotView(World.transform, data.Robots[cfg.Robot0].Id, false, "P1 " + data.Robots[cfg.Robot0].Name);
-            Robots[1] = new RobotView(World.transform, data.Robots[cfg.Robot1].Id, mirror, "P2 " + data.Robots[cfg.Robot1].Name);
+            string look0 = RobotLook.LookFor(Sim, 0), look1 = RobotLook.LookFor(Sim, 1);
+            Robots[0] = new RobotView(World.transform, look0, false, "P1 " + data.Robots[cfg.Robot0].Name);
+            Robots[1] = new RobotView(World.transform, look1, look0 == look1, "P2 " + data.Robots[cfg.Robot1].Name);
             Vfx = new VfxSystem(World.transform);
             Actors = new ActorViews(World.transform, this);
             Camera = new CameraRig(app.MainCamera, Sim.T.StageHalf / 1000f);

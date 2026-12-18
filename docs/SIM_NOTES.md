@@ -27,7 +27,7 @@ action is replaced ("kara upgrade") as long as it has not reached an active fram
 |---|---|
 | L / M / H | normals (standing, crouching with Down, jumping in air) |
 | S | Special 1 |
-| L+S / M+S / H+S | Special 2 / 3 / 4 (need unlock cards) |
+| S / L+S / M+S / H+S | Special slots 1 to 4 (filled by special cards in pick order) |
 | L+M | Grab; L+M within 13 real frames after being grabbed (6f grab freeze + 7f window), or up to 8 frames before the grab connects (i.e. during its startup) = tech |
 | M+H | Dash (back if holding back, else forward); double-tap direction also dashes |
 | L+H | Parry |
@@ -165,8 +165,26 @@ on the way; 45-frame rebuild), swap (trade places). A destroyed drone rebuilds a
 `tuning` (any field of `Tuning` in Data.cs), `actors`, `moves`, `upgrades` (15 entries: id = Upgrade enum name,
 name, category move/combo/wild, input, desc, downside).
 
+## One robot, six paths (owner's change, 2026-12-18)
+The owner replaced the six-robot roster with one robot that evolves. The six-robot version is kept on the
+branch `six-robots-v1`.
+- `scrap.json` is the only playable robot (SCRAPPER): normals, throw, a basic super, no specials.
+- `universal.json` `paths`: striker (kit volt), grappler (crusher), zoner (signal), puppeteer (hive), tank
+  (bulwark), trickster (glitch). A kit's sp1..sp4 and super are the path's specials and super. Every upgrade has a
+  `path`.
+- Card ids: 0..14 = `Upgrade` enum, `100 + path * 4 + (n - 1)` = special n of a path (`GameData.SpecialCardId`).
+  `GameData.Cards` lists all 39 as `CardDef`.
+- `FighterState.Sp1..Sp4` hold the installed special per slot (move index + 1), `PathP1` the path, `SuperP1` the
+  path's super. A special card fills the first free slot; four specials at most.
+- Offers (`GameSim.BuildOffer`): with no path yet, three signature specials (sp1) from three different paths.
+  The first pathed card sets the path and swaps the super. Afterwards slot 0 is always a card from the fighter's
+  own path (while one is available) and the other two are drawn from every available card.
+- A special with `"requires": "sp1"` (the drone commands) is only offered once that special is installed.
+- `MatchConfig.Build0/Build1`: cards a fighter starts with (arcade opponents, tests); they do not use up picks.
+- Training/debug: `SetCard`, `HasCard`, `SetPath`, `CardAvailable`. CPU style hints come from the path's kit.
+
 ## Roster data (milestone 3)
-Canonical robot order for `GameData.Load` everywhere: `volt, crusher, signal, hive, bulwark, glitch`.
+Load order in the game: `scrap, volt, crusher, signal, hive, bulwark, glitch` (`GameDataLoader.RosterOrder`).
 Files: `Assets/Resources/Data/<id>.json`. Animation clip names, actor visuals and custom events are listed in
 `docs/ANIM_LIST.md`. Robot files may also set CPU style hints: `aiRange` (preferred distance, mm), `aiAggro` and
 `aiZone` (permille); they are read by the CPU only and never by the simulation.

@@ -53,7 +53,8 @@ namespace ScrapCircuit.Game
     /// <summary>Loads the sim's JSON data from Resources/Data.</summary>
     public static class GameDataLoader
     {
-        public static readonly string[] RosterOrder = { "volt", "crusher", "signal", "hive", "bulwark", "glitch" };
+        /// <summary>The one playable robot first, then the six kits that supply each path's specials, super and chassis.</summary>
+        public static readonly string[] RosterOrder = { "scrap", "volt", "crusher", "signal", "hive", "bulwark", "glitch" };
 
         public static GameData Load()
         {

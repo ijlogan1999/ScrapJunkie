@@ -5,8 +5,11 @@ Robots fight first to 5 round wins. After every round the **loser picks 1 of 3 u
 permanently change how their robot plays for the rest of the match: new moves, new combo routes,
 wild modifiers with downsides. Every match builds a different robot.
 
-Six original robots: **VOLT** (all-rounder), **CRUSHER** (grappler), **SIGNAL** (zoner),
-**HIVE** (puppet master), **BULWARK** (tank), **GLITCH** (mix-up).
+There is **one robot, SCRAPPER**, and every fight starts with it blank: normals, a grab and a basic
+super, no specials. The first card a player picks is a signature special that sets their **path** and
+rebuilds the robot into that path's chassis: **STRIKER**, **GRAPPLER**, **ZONER**, **PUPPETEER**,
+**TANK** or **TRICKSTER**. After that every offer holds one card from the player's own path plus two
+drawn from all paths, so builds can stay pure or mix freely.
 Modes: Versus CPU (3 difficulties), Local Versus, Arcade, Training.
 
 ## Opening and playing
@@ -40,8 +43,7 @@ saved in Unity's `Application.persistentDataPath`.
 |---|---|
 | Hold back / down-back | Block / low block (overheads must be blocked standing) |
 | L, M, H | Normals: standing, crouching (hold down), jumping. Chain L > M > H |
-| S | Special 1 |
-| L+S, M+S, H+S | Specials 2, 3, 4 (each must be unlocked by its card) |
+| S, L+S, M+S, H+S | Special slots 1 to 4. Special cards fill them in the order you pick them |
 | L+M | Grab. L+M also techs (escapes) a grab |
 | M+H | Dash (hold back for a back dash). Double-tapping a direction also dashes |
 | L+H | Parry |
@@ -98,21 +100,29 @@ blockstun, pushback, hitboxes, cancels and more. Edit a number, press Play. The 
 in `docs/SIM_NOTES.md` ("Data files"). Units are millimetres, frames and permille; a move with
 `startup` N first hits on frame N+1.
 
-## How to add a robot
+## How to add a path
 
-1. **Data**: copy a robot file in `Assets/Resources/Data/` to `<id>.json`, change `id`, `name`,
-   stats and moves. Slots: `5L 5M 5H 2L 2M 2H jL jM jH throw sp1 sp2 sp3 sp4 super`. Specials 2 to 4
-   automatically become that robot's three unlock cards (their `name` and `desc` are the card text).
-2. **Roster order**: add the id to `GameDataLoader.RosterOrder` (`Assets/Scripts/Game/GameApp.cs`)
-   and to `RobotLook.Ids`, `RobotLook.Models` and the two palettes (`Assets/Scripts/Game/UiKit.cs`).
-3. **Model**: follow `docs/ART_CONTRACT.md` (named rigid parts, pivots at joints, sockets) and
-   export `Assets/Art/Resources/Models/<Name>.fbx`. Without a model the game shows a placeholder
-   rig built from primitives, so you can test gameplay first.
-4. **Animation**: each move's `anim` names a clip in `AnimLibrary` (`Assets/Scripts/Game/Anim.cs`).
-   Unknown names fall back by keyword and move type, so new moves animate immediately; add a
-   bespoke clip with `Move("name", K(...), ...)` when you want one.
-5. **Tests**: add the file to the roster in `Tests/ScrapCircuit.Tests/RobotTests.cs` and run the
-   headless runner to check balance and catch infinites.
+A path is a kit of four specials, a super, a chassis and a few upgrades. The six kits are ordinary
+robot files (`volt`, `crusher`, `signal`, `hive`, `bulwark`, `glitch`); `scrap.json` is the robot
+everyone plays.
+
+1. **Kit data**: copy a kit file in `Assets/Resources/Data/` to `<id>.json` and edit its `sp1` to
+   `sp4` and `super` moves. Each special becomes a card (its `name` and `desc` are the card text);
+   `sp1` is the path's signature move, offered as a first pick. A special can need another one first
+   with `"requires": "sp1"`. The kit's normals and stats are only used by tests.
+2. **Path entry**: add `{ "id", "name", "kit": "<id>", "desc" }` to `paths` in `universal.json`, and
+   give some upgrades `"path": "<path id>"`.
+3. **Loading**: add the kit id to `GameDataLoader.RosterOrder` (`Assets/Scripts/Game/GameApp.cs`) and
+   to `RobotLook.Ids`, `RobotLook.Models` and the two palettes (`Assets/Scripts/Game/UiKit.cs`).
+4. **Chassis model**: follow `docs/ART_CONTRACT.md` and export
+   `Assets/Art/Resources/Models/<Name>.fbx`. Without a model the game shows a placeholder rig.
+5. **Animation**: each move's `anim` names a clip in `AnimLibrary` (`Assets/Scripts/Game/Anim.cs`).
+   Unknown names fall back by keyword and move type; add a bespoke clip with `Move("name", K(...))`.
+6. **Tests**: add the kit to `Rig.Data` and `Tests/Headless/Program.cs` (`Files`), then run the tests
+   and the headless runner to check balance and catch infinites.
+
+The card rules live in `GameSim.BuildOffer` and `GameSim.ApplyCard` (`Assets/Scripts/Sim/GameSim.cs`)
+and are pinned by `Tests/ScrapCircuit.Tests/PathTests.cs`.
 
 ## How to add an upgrade
 

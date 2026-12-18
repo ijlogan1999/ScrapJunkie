@@ -105,7 +105,7 @@ namespace ScrapCircuit.Game
             float dir = p == 0 ? -1f : 1f;                      // which way this side extends from the center
             Vector2 inner = new Vector2(p == 0 ? 1f : 0f, 1f);    // pivot at the edge nearest the timer
             RobotDef robot = sim.Robot(p);
-            Color sig = RobotLook.Signature(robot.Id);
+            Color sig = RobotLook.FighterColor(sim, p);
 
             // Health
             Image frame = UiKit.Panel("HealthFrame" + p, Root, TopCenter, inner, new Vector2(dir * 86f, -48f), new Vector2(800f, 64f), UiKit.Ink);
@@ -175,6 +175,15 @@ namespace ScrapCircuit.Game
         // ------------------------------------------------------------ public effects API
 
         /// <summary>Big center-screen announcement ("ROUND 1", "FIGHT!", "K.O.!").</summary>
+        /// <summary>Both fighters are SCRAPPER, so a winner is named by who controls it (or its arcade title).</summary>
+        string WinnerName(int p)
+        {
+            string title = p == 0 ? match.Setup.Title0 : match.Setup.Title1;
+            if (!string.IsNullOrEmpty(title)) return title;
+            if (p == 1 && match.Setup.Mode != MatchMode.Versus) return "CPU";
+            return "PLAYER " + (p + 1);
+        }
+
         public void Banner(string text, Color color, float seconds, string sub = "")
         {
             banner.text = text; banner.color = color; bannerSub.text = sub;
@@ -261,7 +270,7 @@ namespace ScrapCircuit.Game
                 case SimEventType.SuperFlash:
                 {
                     MoveDef mv = e.A >= 0 && e.A < sim.Data.Moves.Count ? sim.Data.Moves[e.A] : null;
-                    SuperPanel(mv != null && !string.IsNullOrEmpty(mv.Name) ? mv.Name : "SUPER", RobotLook.Signature(sim.Robot(p).Id),
+                    SuperPanel(mv != null && !string.IsNullOrEmpty(mv.Name) ? mv.Name : "SUPER", RobotLook.FighterColor(sim, p),
                         Mathf.Max(0.5f, sim.S.M.SuperFreeze / 60f + 0.2f));
                     ScreenFlash(0.7f); SpeedLines(1f);
                     break;
@@ -276,12 +285,12 @@ namespace ScrapCircuit.Game
                     else
                     {
                         bool perfect = sim.S.F[e.Player].Health >= sim.Robot(e.Player).Health;
-                        Banner(sim.Robot(e.Player).Name + " WINS!", RobotLook.Signature(sim.Robot(e.Player).Id), 1.4f, perfect ? "PERFECT!" : "");
+                        Banner(WinnerName(e.Player) + " WINS!", RobotLook.FighterColor(sim, e.Player), 1.4f, perfect ? "PERFECT!" : "");
                         if (perfect) match.App.Audio.Play("perfect", 1f, 0f);
                     }
                     break;
                 case SimEventType.MatchEnd:
-                    Banner(sim.Robot(p).Name + " TAKES THE MATCH!", UiKit.Yellow, 4f, "PLAYER " + (p + 1));
+                    Banner(WinnerName(p) + " TAKES THE MATCH!", UiKit.Yellow, 4f, UiKit.PathName(sim.Data, sim.S.F[p].Path));
                     break;
                 case SimEventType.ComboEnd:
                     sides[1 - p].ComboShow = Mathf.Min(sides[1 - p].ComboShow, 0.9f);
@@ -381,17 +390,23 @@ namespace ScrapCircuit.Game
             s.Meter.color = full ? Color.Lerp(UiKit.Yellow, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : UiKit.Cyan;
             s.MeterText.text = full ? "SUPER READY  L+M+H" : "";
 
-            if (f.Unlocks != s.ShownUnlocks)
+            int buildKey = f.Sp1 + f.Sp2 * 257 + f.Sp3 * 66049 + f.Sp4 * 16974593 + f.PathP1 * 7;
+            if (buildKey != s.ShownUnlocks)
             {
-                s.ShownUnlocks = f.Unlocks;
+                s.ShownUnlocks = buildKey;
+                Color pathColor = RobotLook.FighterColor(sim, p);
                 for (int n = 1; n <= 4; n++)
                 {
-                    bool has = robot.HasSpecial(n);
-                    bool unlocked = has && f.Unlocked(n);
-                    s.SlotBg[n - 1].color = unlocked ? UiKit.Yellow : new Color(0.4f, 0.4f, 0.45f, 0.55f);
+                    bool unlocked = f.Unlocked(n);
+                    s.SlotBg[n - 1].color = unlocked ? pathColor : new Color(0.4f, 0.4f, 0.45f, 0.55f);
                     s.SlotText[n - 1].color = unlocked ? Color.white : new Color(0.7f, 0.7f, 0.75f, 0.6f);
-                    s.SlotText[n - 1].text = has ? UiKit.SpecialInput(n) : "-";
+                    s.SlotText[n - 1].text = UiKit.SpecialInput(n);
                 }
+                // The name plate shows the path once one is chosen: "SCRAPPER  /  GRAPPLER".
+                string title = p == 0 ? match.Setup.Title0 : match.Setup.Title1;
+                string path = UiKit.PathName(sim.Data, f.Path);
+                s.Name.text = !string.IsNullOrEmpty(title) ? title : path.Length > 0 ? robot.Name + "  /  " + path : robot.Name;
+                s.Name.color = pathColor;
             }
 
             if (f.Upgrades != s.ShownUpgrades)
@@ -471,16 +486,19 @@ namespace ScrapCircuit.Game
                 cards[i] = null;
             }
             int picker = Mathf.Clamp(ms.Picker, 0, 1);
-            int robot = sim.S.F[picker].Robot;
+            int myPath = sim.S.F[picker].Path;
             GameData data = sim.Data;
-            cardHeader.text = "PLAYER " + (picker + 1) + ": PICK AN UPGRADE";
-            cardHeader.color = RobotLook.Signature(sim.Robot(picker).Id);
+            cardHeader.text = "PLAYER " + (picker + 1) + (myPath < 0 ? ": CHOOSE YOUR PATH" : ": PICK AN UPGRADE");
+            cardHeader.color = myPath < 0 ? UiKit.Yellow : RobotLook.PathColor(data, myPath);
             for (int i = 0; i < ms.OfferCount && i < cards.Length; i++)
             {
                 int id = ms.Offer(i);
-                bool unlock = id >= GameSim.UnlockCardBase;
-                string category = unlock ? "special" : (data.Upgrades[id] != null ? data.Upgrades[id].Category : "");
-                Color tint = unlock ? UiKit.Yellow : UiKit.CategoryColor(category);
+                CardDef def = data.Card(id);
+                bool unlock = def != null && def.IsSpecial;
+                string category = def != null ? (def.Category ?? "") : "";
+                int cardPath = def != null ? def.Path : -1;
+                Color tint = RobotLook.PathColor(data, cardPath);
+                string pathName = UiKit.PathName(data, cardPath);
                 RectTransform card = UiKit.Rect("Card" + i, cardRoot, Center, Center, Vector2.zero, new Vector2(440f, 620f));
                 UiKit.AddImage(card, UiKit.Paper, ProcTex.PanelSprite, true);
                 Image top = UiKit.Image("Top", card, TopCenter, TopCenter, new Vector2(0f, -14f), new Vector2(412f, 250f), tint, ProcTex.RoundSprite, true);
@@ -488,15 +506,20 @@ namespace ScrapCircuit.Game
                 dots.raycastTarget = false;
                 UiKit.CardIcon(top.transform, data, id, Center, new Vector2(0f, 10f), 190f);
                 UiKit.Label("Cat", card, TopCenter, TopCenter, new Vector2(0f, -22f), new Vector2(400f, 40f),
-                    unlock ? "SPECIAL UNLOCK" : category == "move" ? "NEW MOVE" : category == "combo" ? "COMBO EXTENSION" : "WILD MODIFIER", 30, Color.white);
-                UiKit.Label("Name", card, TopCenter, TopCenter, new Vector2(0f, -272f), new Vector2(420f, 70f), UiKit.CardName(data, robot, id).ToUpperInvariant(), 46, UiKit.Ink, TextAnchor.MiddleCenter, false);
-                string input = UiKit.CardInput(data, id);
+                    pathName + (unlock ? (myPath < 0 ? " PATH" : " SPECIAL") : category == "move" ? " MOVE" : category == "combo" ? " COMBO" : " WILD"), 30, Color.white);
+                if (myPath >= 0 && cardPath == myPath)
+                {
+                    Image tag = UiKit.Image("Mine", card, TopCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(230f, 44f), UiKit.Ink, ProcTex.RoundSprite, true);
+                    UiKit.Label("T", tag.transform, Center, Center, new Vector2(0f, 1f), new Vector2(230f, 42f), "YOUR PATH", 28, UiKit.Yellow, TextAnchor.MiddleCenter, false);
+                }
+                UiKit.Label("Name", card, TopCenter, TopCenter, new Vector2(0f, -272f), new Vector2(420f, 70f), UiKit.CardName(data, id).ToUpperInvariant(), 46, UiKit.Ink, TextAnchor.MiddleCenter, false);
+                string input = UiKit.CardInput(sim, picker, id);
                 if (!string.IsNullOrEmpty(input))
                 {
                     Image pill = UiKit.Image("Input", card, TopCenter, TopCenter, new Vector2(0f, -346f), new Vector2(300f, 52f), UiKit.Ink, ProcTex.RoundSprite, true);
                     UiKit.Label("T", pill.transform, Center, Center, new Vector2(0f, 1f), new Vector2(300f, 50f), input.ToUpperInvariant(), 34, UiKit.Yellow, TextAnchor.MiddleCenter, false);
                 }
-                UiKit.Paragraph("Desc", card, TopCenter, TopCenter, new Vector2(0f, -410f), new Vector2(380f, 120f), UiKit.CardDesc(data, robot, id), 30, UiKit.Ink, TextAnchor.UpperCenter);
+                UiKit.Paragraph("Desc", card, TopCenter, TopCenter, new Vector2(0f, -410f), new Vector2(380f, 120f), UiKit.CardDesc(data, id), 30, UiKit.Ink, TextAnchor.UpperCenter);
                 string down = UiKit.CardDownside(data, id);
                 if (!string.IsNullOrEmpty(down))
                     UiKit.Paragraph("Down", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 22f), new Vector2(380f, 76f), down, 30, UiKit.Red, TextAnchor.LowerCenter);

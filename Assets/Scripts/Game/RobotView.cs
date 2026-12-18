@@ -13,10 +13,12 @@ namespace ScrapCircuit.Game
         public readonly GameObject Root;          // world position (feet), no rotation
         public readonly Transform FacingNode;     // yaw for facing
         public readonly Transform PoseNode;       // whole-body pose offsets, squash and stretch
-        public readonly GameObject Model;
-        public readonly string RobotId;
-        public readonly float Height;
-        public readonly Color[] Palette;
+        public GameObject Model { get; private set; }
+        /// <summary>The robot look currently shown. Changes when the fighter's path changes.</summary>
+        public string RobotId { get; private set; }
+        public float Height { get; private set; }
+        public Color[] Palette { get; private set; }
+        public bool AltPalette { get; private set; }
         public bool UsingPlaceholder { get; private set; }
 
         static readonly string[] JointNames =
@@ -27,14 +29,14 @@ namespace ScrapCircuit.Game
 
         readonly Transform[] joints = new Transform[(int)J.Count];
         readonly Quaternion[] rest = new Quaternion[(int)J.Count];
-        readonly Pose stance;
+        Pose stance;
         readonly Pose target = new Pose(), shown = new Pose(), from = new Pose();
-        readonly List<Material> materials;
-        readonly float restAnkle, heightScale;
+        List<Material> materials = new List<Material>();
+        float restAnkle, heightScale;
         Clip clip;
         float blend = 1f, blendFrames = 3f;
         float flashAmount; Color flashColor = Color.white;
-        uint shownUpgrades; int shownUnlocks = -1;
+        uint shownUpgrades; int shownBuild = -1;
         readonly List<GameObject> attachments = new List<GameObject>();
         Color emissiveBase = Color.cyan;
         float time;
@@ -42,15 +44,36 @@ namespace ScrapCircuit.Game
 
         public RobotView(Transform parent, string robotId, bool altPalette, string name)
         {
-            RobotId = robotId;
-            Palette = RobotLook.Palette(robotId, altPalette);
             Root = new GameObject(name);
             Root.transform.SetParent(parent, false);
             FacingNode = new GameObject("Facing").transform;
             FacingNode.SetParent(Root.transform, false);
             PoseNode = new GameObject("Pose").transform;
             PoseNode.SetParent(FacingNode, false);
+            target.CopyFrom(AnimLibrary.Base(AnimLibrary.STAND));
+            shown.CopyFrom(target);
+            SetFacing(1);
+            SetLook(robotId, altPalette);
+        }
 
+        /// <summary>
+        /// Loads (or swaps to) a robot look: model, colors and stance. Called again mid-match when a fighter
+        /// commits to a path, so SCRAPPER visibly rebuilds itself into that path's chassis.
+        /// </summary>
+        public void SetLook(string robotId, bool altPalette)
+        {
+            if (Model != null && robotId == RobotId && altPalette == AltPalette) return;
+            for (int i = 0; i < attachments.Count; i++) Object.Destroy(attachments[i]);
+            attachments.Clear();
+            for (int i = 0; i < materials.Count; i++) Object.Destroy(materials[i]);
+            if (Model != null) { Model.SetActive(false); Object.Destroy(Model); }
+            shownUpgrades = 0; shownBuild = -1;
+
+            RobotId = robotId; AltPalette = altPalette;
+            Palette = RobotLook.Palette(robotId, altPalette);
+            PoseNode.localPosition = Vector3.zero; PoseNode.localRotation = Quaternion.identity; PoseNode.localScale = Vector3.one;
+
+            UsingPlaceholder = false;
             GameObject prefab = Resources.Load<GameObject>("Models/" + RobotLook.ModelName(robotId));
             if (prefab != null)
             {
@@ -65,8 +88,10 @@ namespace ScrapCircuit.Game
                 Model.transform.SetParent(PoseNode, false);
             }
             Model.name = "Model";
-            // Mirror matches use the alternate palette; otherwise keep the artist's colors from the FBX.
-            materials = Mats.Toonify(Model, altPalette || UsingPlaceholder ? Palette : null, 0.022f, false);
+            // The base robot is bare metal and mirror matches use the alternate palette; otherwise keep the artist's colors.
+            bool recolor = altPalette || UsingPlaceholder || robotId == RobotLook.BaseId;
+            materials = Mats.Toonify(Model, recolor ? Palette : null, 0.022f, false);
+            emissiveBase = Palette[2];
             for (int i = 0; i < materials.Count; i++)
                 if (materials[i].name == "Emissive") emissiveBase = Mats.ReadColor(materials[i], Palette[2]);
 
@@ -75,14 +100,15 @@ namespace ScrapCircuit.Game
                 joints[i] = MeshUtil.FindDeep(Model.transform, JointNames[i]);
                 rest[i] = joints[i] != null ? joints[i].localRotation : Quaternion.identity;
             }
-            Height = MeasureHeight();
+            // Every look shares one set of hurtboxes, so pull the very tall and very short chassis toward a common height.
+            float measured = MeasureHeight();
+            float wanted = 2f + (measured - 2f) * 0.45f;
+            Model.transform.localScale = Model.transform.localScale * (wanted / measured);
+            Height = wanted;
             heightScale = Height / 2f;
             Transform foot = joints[(int)J.FtL];
             restAnkle = foot != null ? foot.position.y - Root.transform.position.y : 0.1f;
             stance = AnimLibrary.RobotStance(robotId);
-            target.CopyFrom(AnimLibrary.Base(AnimLibrary.STAND));
-            shown.CopyFrom(target);
-            SetFacing(1);
             ApplyPose(true, 0f);
         }
 
@@ -125,6 +151,16 @@ namespace ScrapCircuit.Game
             FighterState f = sim.S.F[p];
             RobotDef def = sim.Data.Robots[f.Robot];
             time += dt;
+
+            // Path chosen (or changed in training): rebuild into that path's chassis.
+            string look = RobotLook.LookFor(sim, p);
+            bool alt = p == 1 && look == RobotLook.LookFor(sim, 0);
+            if (look != RobotId || alt != AltPalette)
+            {
+                bool evolved = look != RobotId;
+                SetLook(look, alt);
+                if (evolved) Flash(Color.white, 1f);
+            }
 
             float shake = 0f;
             bool reeling = f.State == FState.HitStun || f.State == FState.AirHit || f.State == FState.BlockStun;
@@ -279,7 +315,7 @@ namespace ScrapCircuit.Game
 
         void UpdateLook(GameSim sim, ref FighterState f, float dt)
         {
-            if (f.Upgrades != shownUpgrades || f.Unlocks != shownUnlocks) RebuildAttachments(sim, ref f);
+            if (f.Upgrades != shownUpgrades || BuildKey(ref f) != shownBuild) RebuildAttachments(sim, ref f);
             bool full = f.Meter >= sim.T.MeterMax;
             float speed = f.Has(Upgrade.Overclock) ? 9f : full ? 6f : 2f;
             float boost = full ? 1.6f : 1f;
@@ -287,6 +323,8 @@ namespace ScrapCircuit.Game
             PulseEmissive(boost, speed);
             DecayFlash(dt);
         }
+
+        static int BuildKey(ref FighterState f) { return f.Sp1 + f.Sp2 * 257 + f.Sp3 * 66049 + f.Sp4 * 16974593; }
 
         void PulseEmissive(float boost, float speed)
         {
@@ -304,7 +342,7 @@ namespace ScrapCircuit.Game
 
         void RebuildAttachments(GameSim sim, ref FighterState f)
         {
-            shownUpgrades = f.Upgrades; shownUnlocks = f.Unlocks;
+            shownUpgrades = f.Upgrades; shownBuild = BuildKey(ref f);
             for (int i = 0; i < attachments.Count; i++) Object.Destroy(attachments[i]);
             attachments.Clear();
             if (f.Has(Upgrade.RocketBoosters)) Attach("Att_Boosters", "Socket_Back", 1f);
@@ -327,7 +365,16 @@ namespace ScrapCircuit.Game
                 UpgradeDef def = sim.Data.Upgrades[u];
                 AddStud(torso, stud++, UiKit.CategoryColor(def != null ? def.Category : ""));
             }
-            for (int n = 2; n <= 4; n++) if (f.Unlocked(n)) AddStud(torso, stud++, UiKit.Yellow);
+            // One light per installed special, in the color of the path it came from.
+            for (int n = 1; n <= 4; n++)
+            {
+                int mv = f.SpMove(n);
+                if (mv < 0) continue;
+                Color c = UiKit.Yellow;
+                for (int i = 0; i < sim.Data.Cards.Count; i++)
+                    if (sim.Data.Cards[i].IsSpecial && sim.Data.Cards[i].Move == mv) { c = RobotLook.PathColor(sim.Data, sim.Data.Cards[i].Path); break; }
+                AddStud(torso, stud++, c);
+            }
         }
 
         void Attach(string model, string socket, float scale)

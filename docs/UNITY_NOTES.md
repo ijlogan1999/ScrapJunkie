@@ -27,7 +27,8 @@ opened: almost everything is built in code at runtime, and very little depends o
 
 ## Flow
 `GameBootstrap` -> `GameApp` (singleton, state machine of screens): Title/Main menu -> Mode select
--> Character select -> Stage select -> Match (`MatchRunner`) -> Results -> back. Pause overlay,
+-> Robot bay (`RobotBayScreen`: SCRAPPER plus a preview of the six paths; nothing is chosen here)
+-> Stage select -> Match (`MatchRunner`) -> Results -> back. Pause overlay,
 Settings, Training menu, Arcade ladder, Upgrade card picker.
 
 `MatchRunner` owns a `GameSim`, steps it at fixed 60 Hz from an accumulator (max 4 steps/frame,
@@ -42,7 +43,7 @@ Built in code with the Input System (no .inputactions asset): one action map per
 Up/Down/Left/Right/L/M/H/S/Start/Select... Player 1 default keyboard WASD + U I O J (L M H S),
 Player 2 arrows + numpad 4 5 6 1; any gamepad: d-pad/left stick, X/Y/RB/A = L/M/H/S (West, North,
 RightShoulder, South), Start = pause. Devices are assigned per player (keyboard halves or a specific
-gamepad) on the character select screen by pressing a button. Rebinding uses
+gamepad) on the robot bay screen by pressing H. Rebinding uses
 `PerformInteractiveRebinding`, saved with `SaveBindingOverridesAsJson` to
 `Application.persistentDataPath/bindings_p{n}.json`. Settings saved as JSON in the same folder.
 Menus are navigated by the same actions through our own focus system (no EventSystem dependency).
@@ -64,3 +65,10 @@ Menus are navigated by the same actions through our own focus system (no EventSy
   root offset + squash/stretch) with easing, driven by the sim's state/move frame so it is exactly
   in sync and rewinds for free. Moves refer to clips by `MoveDef.Anim`; unknown names fall back by
   move kind/level so new data never breaks.
+
+## Path visuals (one-robot design)
+`RobotLook.LookFor(sim, p)` is the look a fighter shows: `scrap` (the Volt model recolored as bare metal)
+until it has a path, then the path's kit model. `RobotView.Sync` calls `SetLook` when that changes, so the
+robot swaps chassis the moment the first card is picked. All looks are scaled toward one height because they
+share SCRAPPER's hurtboxes. Player 2 uses the alternate palette whenever both fighters show the same look.
+Arcade is a ladder of six SCRAPPERs, one per path, with pre-installed cards (`GameFlow.ArcadeBuild`).

@@ -87,8 +87,18 @@ namespace ScrapCircuit.Game
 
         public void SetUpgrade(int player, Upgrade u, bool on) { sim.SetUpgrade(player, u, on); }
         public bool HasUpgrade(int player, Upgrade u) { return sim.S.F[player].Has(u); }
-        public void SetUnlock(int player, int n, bool on) { sim.SetUnlock(player, n, on); }
-        public bool HasUnlock(int player, int n) { return sim.S.F[player].Unlocked(n); }
+        public void SetCard(int player, int card, bool on) { sim.SetCard(player, card, on); }
+        public bool HasCard(int player, int card) { return sim.HasCard(player, card); }
+        public bool CanTake(int player, int card) { CardDef c = sim.Data.Card(card); return c != null && sim.CardAvailable(player, c); }
+        /// <summary>Sets the build's path (-1 = none): swaps the chassis and the super.</summary>
+        public void SetPath(int player, int path) { sim.SetPath(player, path); }
+        public int Path(int player) { return sim.S.F[player].Path; }
+        /// <summary>Strips every card and the path: back to a blank SCRAPPER.</summary>
+        public void ClearBuild(int player)
+        {
+            for (int i = 0; i < sim.Data.Cards.Count; i++) sim.SetCard(player, sim.Data.Cards[i].Id, false);
+            sim.SetPath(player, -1);
+        }
         public void FillMeter(int player) { sim.SetMeter(player, sim.T.MeterMax); }
 
         /// <summary>Advances one frame while the match is paused.</summary>

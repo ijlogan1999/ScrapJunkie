@@ -3,6 +3,11 @@
 A complete, polished 2.5D robot fighting game in Unity. Input reassignments made by the lead are in
 docs/SIM_NOTES.md.
 
+> **Changed by the owner on 2026-12-18:** there is now ONE robot that starts blank and grows into an
+> archetype through its cards. The first card sets a path; after that one offered card is always from
+> that path and the other two are random. Where this file describes six robots, read them as the six
+> paths. Details: docs/SIM_NOTES.md, "One robot, six paths".
+
 ## Concept
 A 1v1 2.5D fighting game (3D models, side-view 2D gameplay) where robots fight first to
 5 round wins. After each round, the LOSER picks 1 of 3 upgrades that permanently change how

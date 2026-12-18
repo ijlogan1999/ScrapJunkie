@@ -154,63 +154,88 @@ namespace ScrapCircuit.Game
         static readonly string[] UpgradeCodes = { "RB", "GC", "EMP", "SW", "TU", "CL", "LM", "WS", "CC", "ES", "OC", "RC", "MA", "BP", "SD" };
         public static string UpgradeCode(int upgrade) { return upgrade >= 0 && upgrade < UpgradeCodes.Length ? UpgradeCodes[upgrade] : "?"; }
 
-        /// <summary>Hex badge icon for a card id (0..14 = upgrade, 100+n = special unlock n).</summary>
+        /// <summary>Short badge text for a card: upgrade code, or the initials of a special move.</summary>
+        public static string CardCode(GameData data, int cardId)
+        {
+            CardDef c = data.Card(cardId);
+            if (c == null) return "?";
+            if (!c.IsSpecial) return UpgradeCode(cardId);
+            string code = "";
+            string[] words = (c.Name ?? "").Split(' ', '-');
+            for (int i = 0; i < words.Length && code.Length < 3; i++) if (words[i].Length > 0 && char.IsLetter(words[i][0])) code += char.ToUpperInvariant(words[i][0]);
+            return code.Length > 0 ? code : "SP";
+        }
+
+        /// <summary>Hex badge icon for a card id (0..14 = upgrade, 100+ = a path's special move), tinted by its path.</summary>
         public static RectTransform CardIcon(Transform parent, GameData data, int cardId, Vector2 anchor, Vector2 pos, float size)
         {
-            Color tint; string code;
-            if (cardId >= GameSim.UnlockCardBase) { tint = Yellow; code = "S" + (cardId - GameSim.UnlockCardBase); }
-            else
-            {
-                UpgradeDef def = cardId >= 0 && cardId < data.Upgrades.Length ? data.Upgrades[cardId] : null;
-                tint = CategoryColor(def != null ? def.Category : "");
-                code = UpgradeCode(cardId);
-            }
+            CardDef c = data.Card(cardId);
+            Color tint = c != null ? RobotLook.PathColor(data, c.Path) : Grey;
+            string code = CardCode(data, cardId);
             Image bg = Image("Icon", parent, anchor, new Vector2(0.5f, 0.5f), pos, new Vector2(size, size), tint, ProcTex.HexSprite);
             Label("Code", bg.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(size, size),
                 code, Mathf.RoundToInt(size * (code.Length > 2 ? 0.30f : 0.40f)), Color.white);
             return (RectTransform)bg.transform;
         }
 
-        /// <summary>The button pair that performs special n (1..4).</summary>
+        /// <summary>The button pair that performs the special in slot n (1..4).</summary>
         public static string SpecialInput(int n) { return n == 1 ? "S" : n == 2 ? "L+S" : n == 3 ? "M+S" : "H+S"; }
 
-        public static string CardName(GameData data, int robot, int cardId)
+        public static string CardName(GameData data, int cardId)
         {
-            if (cardId >= GameSim.UnlockCardBase)
-            {
-                MoveDef mv = SpecialMove(data, robot, cardId - GameSim.UnlockCardBase);
-                return mv != null && !string.IsNullOrEmpty(mv.Name) ? mv.Name : "Special " + (cardId - GameSim.UnlockCardBase);
-            }
-            return data.Upgrades[cardId] != null ? data.Upgrades[cardId].Name : "Upgrade";
+            CardDef c = data.Card(cardId);
+            return c != null && !string.IsNullOrEmpty(c.Name) ? c.Name : "Upgrade";
         }
 
-        public static string CardDesc(GameData data, int robot, int cardId)
+        public static string CardDesc(GameData data, int cardId)
         {
-            if (cardId >= GameSim.UnlockCardBase)
-            {
-                MoveDef mv = SpecialMove(data, robot, cardId - GameSim.UnlockCardBase);
-                return mv != null && !string.IsNullOrEmpty(mv.Desc) ? mv.Desc : "Unlocks a new special move.";
-            }
-            return data.Upgrades[cardId] != null ? data.Upgrades[cardId].Desc : "";
+            CardDef c = data.Card(cardId);
+            if (c == null) return "";
+            return !string.IsNullOrEmpty(c.Desc) ? c.Desc : c.IsSpecial ? "Installs a new special move." : "";
         }
 
         public static string CardDownside(GameData data, int cardId)
         {
-            if (cardId >= GameSim.UnlockCardBase || data.Upgrades[cardId] == null) return "";
-            return data.Upgrades[cardId].Downside ?? "";
+            CardDef c = data.Card(cardId);
+            return c != null ? (c.Downside ?? "") : "";
         }
 
-        public static string CardInput(GameData data, int cardId)
+        /// <summary>The input a card adds. A special lands in the fighter's first free slot, so it depends on the build.</summary>
+        public static string CardInput(GameSim sim, int player, int cardId)
         {
-            if (cardId >= GameSim.UnlockCardBase) return SpecialInput(cardId - GameSim.UnlockCardBase);
-            return data.Upgrades[cardId] != null ? (data.Upgrades[cardId].Input ?? "") : "";
+            CardDef c = sim.Data.Card(cardId);
+            if (c == null) return "";
+            if (!c.IsSpecial) return c.Input ?? "";
+            FighterState f = sim.S.F[player];
+            int owned = f.SlotOfMove(c.Move);
+            if (owned != 0) return SpecialInput(owned);
+            for (int n = 1; n <= 4; n++) if (!f.Unlocked(n)) return SpecialInput(n);
+            return "";
         }
 
-        public static MoveDef SpecialMove(GameData data, int robot, int n)
+        public static string PathName(GameData data, int path)
         {
-            if (robot < 0 || robot >= data.Robots.Count || n < 1 || n > 4) return null;
-            int idx = data.Robots[robot].Slots[(int)Slot.Sp1 + n - 1];
-            return idx >= 0 ? data.Moves[idx] : null;
+            return path >= 0 && path < data.Paths.Count ? (data.Paths[path].Name ?? data.Paths[path].Id).ToUpperInvariant() : "";
+        }
+
+        /// <summary>The move in a fighter's special slot n (1..4), or null when the slot is empty.</summary>
+        public static MoveDef SlotMove(GameSim sim, int player, int n)
+        {
+            int idx = sim.S.F[player].SpMove(n);
+            return idx >= 0 ? sim.Data.Moves[idx] : null;
+        }
+
+        /// <summary>Special n (1..4) of a path's kit, or null.</summary>
+        public static MoveDef PathSpecial(GameData data, int path, int n)
+        {
+            CardDef c = data.Card(GameData.SpecialCardId(path, n));
+            return c != null && c.Move >= 0 ? data.Moves[c.Move] : null;
+        }
+
+        public static MoveDef PathSuper(GameData data, int path)
+        {
+            if (path < 0 || path >= data.Paths.Count || data.Paths[path].Super < 0) return null;
+            return data.Moves[data.Paths[path].Super];
         }
     }
 
@@ -242,6 +267,27 @@ namespace ScrapCircuit.Game
             new[] { C(0.90f, 0.15f, 0.35f), C(0.95f, 0.95f, 0.98f), C(0.20f, 0.90f, 1.00f) }
         };
 
+        /// <summary>Bare metal: SCRAPPER before it has chosen a path.</summary>
+        public const string BaseId = "scrap";
+        static readonly Color[] ScrapMain = { C(0.66f, 0.67f, 0.70f), C(0.26f, 0.27f, 0.32f), C(0.95f, 0.97f, 1.00f) };
+        static readonly Color[] ScrapAlt = { C(0.55f, 0.36f, 0.24f), C(0.20f, 0.18f, 0.18f), C(1.00f, 0.62f, 0.20f) };
+
+        /// <summary>Which robot look a fighter shows: its path's kit once it has a path, otherwise its own.</summary>
+        public static string LookFor(GameSim sim, int p)
+        {
+            FighterState f = sim.S.F[p];
+            if (f.Path >= 0 && f.Path < sim.Data.Paths.Count && !string.IsNullOrEmpty(sim.Data.Paths[f.Path].KitId)) return sim.Data.Paths[f.Path].KitId;
+            return sim.Data.Robots[f.Robot].Id;
+        }
+
+        public static Color PathColor(GameData data, int path)
+        {
+            if (path < 0 || path >= data.Paths.Count) return ScrapMain[0];
+            return Signature(data.Paths[path].KitId);
+        }
+
+        public static Color FighterColor(GameSim sim, int p) { return Signature(LookFor(sim, p)); }
+
         public static int IndexOf(string robotId)
         {
             for (int i = 0; i < Ids.Length; i++) if (Ids[i] == robotId) return i;
@@ -258,6 +304,7 @@ namespace ScrapCircuit.Game
         public static Color[] Palette(string robotId, bool alt)
         {
             int i = IndexOf(robotId);
+            if (robotId == BaseId) return alt ? ScrapAlt : ScrapMain;
             if (i < 0) return alt ? Alt[0] : Main[0];
             return alt ? Alt[i] : Main[i];
         }

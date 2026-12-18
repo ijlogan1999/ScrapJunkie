@@ -128,10 +128,10 @@ namespace ScrapCircuit.Game
             MatchRunner r = match.Runner;
             list.Add("RESUME", Resume);
             if (r.Setup.Mode == MatchMode.Training) list.Add("TRAINING OPTIONS", () => App.Push(new TrainingMenuScreen(match)));
-            list.Add("MOVE LIST", () => App.Push(new HowToPlayScreen(r.Sim.S.F[pauser].Robot, r.Sim.S.F[pauser].Upgrades)));
+            list.Add("MOVE LIST", () => App.Push(new HowToPlayScreen(r.Sim, pauser)));
             list.Add("SETTINGS", () => App.Push(new SettingsScreen(true)));
             list.Add("RESTART MATCH", () => App.Transition(() => App.SetRoot(new MatchScreen(GameFlow.BuildSetup(App)))));
-            list.Add("CHARACTER SELECT", () => GameFlow.ToCharacterSelect(App));
+            list.Add("ROBOT BAY", () => GameFlow.ToRobotBay(App));
             list.Add("MAIN MENU", () => GameFlow.ToMainMenu(App));
             list.Build(Root, new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), 640f, 96f, 50);
             Hint.text = NavHint;
@@ -245,16 +245,29 @@ namespace ScrapCircuit.Game
             UiKit.AddImage(UiKit.Fill("Dim", Root), new Color(0.05f, 0.04f, 0.12f, 0.95f));
             GameSim sim = match.Runner.Sim;
             TrainingTools t = match.Runner.Training;
-            int robot = sim.S.F[player].Robot;
+            GameData data = App.Data;
             Header((player == 0 ? "PLAYER 1" : "DUMMY") + " BUILD", player == 0 ? UiKit.Red : UiKit.Blue);
             list.Accent = UiKit.Magenta;
-            for (int n = 2; n <= 4; n++)
+            int paths = data.Paths.Count;
+            MenuEntry pathItem = list.Add("PATH (CHASSIS + SUPER)", null, () => t.Path(player) < 0 ? "NONE" : UiKit.PathName(data, t.Path(player)),
+                d => t.SetPath(player, (t.Path(player) + 1 + (d < 0 ? -1 : 1) + paths + 1) % (paths + 1) - 1));
+            pathItem.Hint = "The path decides the robot's chassis and its super. In a match the first card you pick sets it.";
+            MenuEntry clear = list.Add("CLEAR BUILD", () => t.ClearBuild(player));
+            clear.Hint = "Back to a blank SCRAPPER: no specials, no upgrades, no path.";
+            for (int p = 0; p < paths; p++)
             {
-                int special = n;
-                MoveDef mv = UiKit.SpecialMove(App.Data, robot, n);
-                if (mv == null) continue;
-                MenuEntry it = list.Add(UiKit.SpecialInput(n) + "  " + mv.Name.ToUpperInvariant(), null, () => t.HasUnlock(player, special) ? "UNLOCKED" : "LOCKED", d => t.SetUnlock(player, special, !t.HasUnlock(player, special)));
-                it.Hint = mv.Desc;
+                int path = p;
+                for (int n = 1; n <= 4; n++)
+                {
+                    int card = GameData.SpecialCardId(p, n);
+                    CardDef c = data.Card(card);
+                    if (c == null) continue;
+                    MenuEntry it = list.Add(UiKit.PathName(data, p) + ": " + c.Name.ToUpperInvariant(), null,
+                        () => t.HasCard(player, card) ? UiKit.CardInput(sim, player, card) : t.CanTake(player, card) ? "OFF" : "LOCKED",
+                        d => { if (t.HasCard(player, card)) t.SetCard(player, card, false); else if (t.CanTake(player, card)) t.SetCard(player, card, true); });
+                    it.Hint = UiKit.CardDesc(data, card) + "   <color=#9a9ab0>Specials fill S, L+S, M+S, H+S in the order you take them (4 at most).</color>";
+                    it.Tint = () => RobotLook.PathColor(data, path);
+                }
             }
             for (int u = 0; u < (int)Upgrade.Count; u++)
             {
@@ -266,9 +279,10 @@ namespace ScrapCircuit.Game
                 string cat = def.Category;
                 it.Tint = () => UiKit.CategoryColor(cat);
             }
-            list.Build(Root, new Vector2(0.5f, 1f), new Vector2(0f, -180f), 1000f, 45f, 28);
+            list.MaxVisible = 16;
+            list.Build(Root, new Vector2(0.5f, 1f), new Vector2(0f, -180f), 1100f, 45f, 28);
             desc = UiKit.Label("Desc", Root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1800f, 44f), "", 30, Color.white);
-            Hint.text = "LEFT/RIGHT OR L: TOGGLE     M: BACK";
+            Hint.text = "UP/DOWN: SCROLL     LEFT/RIGHT OR L: TOGGLE     M: BACK";
             Hint.fontSize = 24;
         }
 
@@ -300,7 +314,8 @@ namespace ScrapCircuit.Game
             UiKit.AddImage(UiKit.Fill("Dim", Root), new Color(0.05f, 0.04f, 0.12f, 0.6f));
             bool arcadeLoss = setup.Mode == MatchMode.Arcade;
             bool draw = winner < 0 || winner > 1;
-            string who = draw ? "DRAW" : sim.Robot(winner).Name + " WINS!";
+            string[] names = { PlayerName(setup, 0), PlayerName(setup, 1) };
+            string who = draw ? "DRAW" : names[winner] + " WINS!";
             if (!draw && setup.Mode == MatchMode.Versus) who = "PLAYER " + (winner + 1) + " WINS!";
             if (!draw && (setup.Mode == MatchMode.VersusCpu || arcadeLoss)) who = winner == 0 ? "YOU WIN!" : "YOU LOSE";
             Color col = draw ? UiKit.Grey : winner == 0 ? UiKit.Red : UiKit.Blue;
@@ -308,13 +323,13 @@ namespace ScrapCircuit.Game
             banner = burst.rectTransform;
             UiKit.Label("Who", banner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1200f, 200f), who, 150, col);
             UiKit.Label("Score", Root, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -400f), new Vector2(900f, 80f),
-                sim.Robot(0).Name + "  " + sim.S.F[0].Wins + " - " + sim.S.F[1].Wins + "  " + sim.Robot(1).Name, 60, Color.white);
+                names[0] + "  " + sim.S.F[0].Wins + " - " + sim.S.F[1].Wins + "  " + names[1], 60, Color.white);
 
             for (int p = 0; p < 2; p++)
             {
                 float side = p == 0 ? 0f : 1f;
                 Image panel = UiKit.Panel("Build" + p, Root, new Vector2(side, 0.5f), new Vector2(side, 0.5f), new Vector2(p == 0 ? 70f : -70f, -170f), new Vector2(520f, 420f), new Color(0.16f, 0.15f, 0.26f, 0.95f));
-                UiKit.Label("Title", panel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(480f, 56f), sim.Robot(p).Name + "'S BUILD", 44, p == 0 ? UiKit.Red : UiKit.Blue);
+                UiKit.Label("Title", panel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(480f, 56f), names[p] + "'S BUILD", 44, p == 0 ? UiKit.Red : UiKit.Blue);
                 UiKit.Paragraph("List", panel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(460f, 320f), BuildText(sim, p), 32, Color.white, TextAnchor.UpperCenter);
             }
 
@@ -326,7 +341,7 @@ namespace ScrapCircuit.Game
             else
             {
                 list.Add("REMATCH", () => App.Transition(() => App.SetRoot(new MatchScreen(GameFlow.BuildSetup(App)))));
-                list.Add("CHARACTER SELECT", () => GameFlow.ToCharacterSelect(App));
+                list.Add("ROBOT BAY", () => GameFlow.ToRobotBay(App));
                 list.Add("MAIN MENU", () => GameFlow.ToMainMenu(App));
             }
             list.Build(Root, new Vector2(0.5f, 0f), new Vector2(0f, 60f + 92f * list.Items.Count), 560f, 92f, 48);
@@ -336,14 +351,23 @@ namespace ScrapCircuit.Game
             App.Audio.Play("crowd_cheer", 1f, 0f);
         }
 
+        static string PlayerName(MatchSetup setup, int p)
+        {
+            string title = p == 0 ? setup.Title0 : setup.Title1;
+            if (!string.IsNullOrEmpty(title)) return title;
+            if (p == 1 && setup.Mode != MatchMode.Versus) return "CPU";
+            return "PLAYER " + (p + 1);
+        }
+
         static string BuildText(GameSim sim, int p)
         {
             var sb = new System.Text.StringBuilder();
             FighterState f = sim.S.F[p];
-            for (int n = 2; n <= 4; n++)
+            string path = UiKit.PathName(sim.Data, f.Path);
+            if (path.Length > 0) sb.Append("<color=#33F2FF>").Append(path).Append(" PATH</color>\n");
+            for (int n = 1; n <= 4; n++)
             {
-                if (!f.Unlocked(n)) continue;
-                MoveDef mv = UiKit.SpecialMove(sim.Data, f.Robot, n);
+                MoveDef mv = UiKit.SlotMove(sim, p, n);
                 if (mv != null) sb.Append("<color=#FFD61A>").Append(mv.Name).Append("</color>\n");
             }
             for (int u = 0; u < (int)Upgrade.Count; u++)
@@ -380,19 +404,22 @@ namespace ScrapCircuit.Game
         public override void OnEnter()
         {
             ArcadeRun run = GameFlow.Arcade;
-            RobotDef me = App.Data.Robots[run.Robot], foe = App.Data.Robots[run.Opponents[run.Index]];
+            GameData data = App.Data;
+            int path = run.Opponents[run.Index];
+            PathDef foe = data.Paths[path];
             MenuStage.Show(App, StageBuilder.Tints[run.Index % 2] * 0.55f);
-            MenuStage.SetRobot(0, me.Id, false, -2.9f, 1);
-            MenuStage.SetRobot(1, foe.Id, me.Index == foe.Index, 2.9f, -1);
+            MenuStage.SetRobot(0, RobotLook.BaseId, false, -2.9f, 1);
+            MenuStage.SetRobot(1, foe.KitId, false, 2.9f, -1);
             MenuStage.SetClip(0, "idle"); MenuStage.SetClip(1, "intro");
             Header("ARCADE  -  FIGHT " + (run.Index + 1) + " OF " + run.Opponents.Length, UiKit.Red);
             Image burst = UiKit.Image("Burst", Root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 60f), new Vector2(460f, 360f), UiKit.Yellow, ProcTex.BurstSprite);
             UiKit.Label("VS", burst.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(400f, 200f), "VS", 190, UiKit.Red);
-            UiKit.Label("Me", Root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(90f, 210f), new Vector2(700f, 120f), me.Name, 120, RobotLook.Signature(me.Id), TextAnchor.LowerLeft);
-            UiKit.Label("Foe", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 210f), new Vector2(700f, 120f), foe.Name, 120, RobotLook.Signature(foe.Id), TextAnchor.LowerRight);
-            UiKit.Label("Role", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 160f), new Vector2(700f, 50f), "THE " + (foe.Role ?? "").ToUpperInvariant(), 40, Color.white, TextAnchor.LowerRight);
+            UiKit.Label("Me", Root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(90f, 210f), new Vector2(700f, 120f), "SCRAPPER", 120, Color.white, TextAnchor.LowerLeft);
+            UiKit.Label("Foe", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 210f), new Vector2(700f, 120f), UiKit.PathName(data, path), 120, RobotLook.PathColor(data, path), TextAnchor.LowerRight);
+            int cards = GameFlow.ArcadeBuild(data, path, run.Index).Length;
+            UiKit.Label("Role", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 160f), new Vector2(700f, 50f), "STARTS WITH " + cards + (cards == 1 ? " CARD" : " CARDS") + " INSTALLED", 40, Color.white, TextAnchor.LowerRight);
             Image bubble = UiKit.Panel("Bubble", Root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1100f, 90f), UiKit.Paper);
-            UiKit.Label("Taunt", bubble.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 80f), Taunts[foe.Index % Taunts.Length], 40, UiKit.Ink, TextAnchor.MiddleCenter, false);
+            UiKit.Label("Taunt", bubble.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 80f), Taunts[path % Taunts.Length], 40, UiKit.Ink, TextAnchor.MiddleCenter, false);
             Hint.text = "";
             App.Audio.PlayUi("card_reveal");
         }
@@ -413,30 +440,20 @@ namespace ScrapCircuit.Game
 
     public sealed class ArcadeEndingScreen : MenuScreenBase
     {
-        static readonly string[] Endings =
-        {
-            "VOLT plugs the champion's belt into the wall socket.\nIt charges. Of course it charges. Everything is a battery if you believe.",
-            "CRUSHER finally gets the hug it wanted: from the trophy.\nThe trophy is now a cube.",
-            "SIGNAL broadcasts the victory on every frequency at once.\nNobody can call to complain. Flawless.",
-            "HIVE gives each drone a tiny medal.\nThere are four hundred drones. The ceremony is still going.",
-            "BULWARK does not celebrate. BULWARK stands there.\nEveryone agrees it is the most intimidating celebration yet.",
-            "GLITCH wins the circuit, then wins it again by accident.\nThe record books now list it twice. Nobody dares fix it."
-        };
+        const string Ending = "SCRAPPER went in as spare parts and came out a champion.\nIt keeps the belt in the same drawer as everything else it has bolted on.";
 
         public override void OnEnter()
         {
             ArcadeRun run = GameFlow.Arcade;
-            int robot = run != null ? run.Robot : 0;
-            RobotDef me = App.Data.Robots[robot];
             MenuStage.Show(App, new Color(1f, 0.75f, 0.15f));
             MenuStage.SetRobot(1, null, false, 0f, -1);
-            MenuStage.SetRobot(0, me.Id, false, 2.8f, -1);
+            MenuStage.SetRobot(0, RobotLook.BaseId, false, 2.8f, -1);
             MenuStage.SetClip(0, "win");
             Header("CIRCUIT CHAMPION!", UiKit.Red);
-            UiKit.Label("Name", Root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(100f, 170f), new Vector2(900f, 170f), me.Name, 190, RobotLook.Signature(me.Id), TextAnchor.MiddleLeft);
+            UiKit.Label("Name", Root, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(100f, 170f), new Vector2(900f, 170f), "SCRAPPER", 190, UiKit.Yellow, TextAnchor.MiddleLeft);
             Image panel = UiKit.Panel("Story", Root, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(90f, 60f), new Vector2(980f, 250f), UiKit.Paper);
-            UiKit.Paragraph("Text", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 200f), Endings[robot % Endings.Length], 36, UiKit.Ink, TextAnchor.MiddleLeft);
-            string stats = "ALL " + (run != null ? run.Opponents.Length : 6) + " ROBOTS SCRAPPED" + (run != null && run.Continues > 0 ? "   CONTINUES USED: " + run.Continues : "   NO CONTINUES!");
+            UiKit.Paragraph("Text", panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900f, 200f), Ending, 36, UiKit.Ink, TextAnchor.MiddleLeft);
+            string stats = "ALL " + (run != null ? run.Opponents.Length : 6) + " PATHS BEATEN" + (run != null && run.Continues > 0 ? "   CONTINUES USED: " + run.Continues : "   NO CONTINUES!");
             UiKit.Label("Stats", Root, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(100f, -220f), new Vector2(980f, 60f), stats, 44, UiKit.Yellow, TextAnchor.MiddleLeft);
             UiKit.Label("Thanks", Root, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(100f, -290f), new Vector2(980f, 50f), "THANKS FOR PLAYING SCRAP CIRCUIT", 34, Color.white, TextAnchor.MiddleLeft);
             Hint.text = "PRESS L TO RETURN TO THE MAIN MENU";
