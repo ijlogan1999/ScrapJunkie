@@ -193,6 +193,10 @@ Every card is a body part. `CardDef.Body` is its body slot (`BodySlot`: head, ar
 - One part per body slot. `CardAvailable` is false for a part whose slot is taken, so offers only hold parts for
   slots that still have the stock part, and a build is complete at four parts. `SetCard` (training, builds)
   replaces the part in an occupied slot.
+- First pick (owner's clarification, same day): the first offer is three CORES, the chest parts of three
+  different paths (`GameData.CoreCard`). Only the torso changes. The core's path is the one guaranteed in later
+  offers and supplies the super. Because the chest is always taken first, no upgrade may use the chest slot.
+- CPU style hints come from the path's kit only once the build owns that kit's first special.
 - Where stats apply: Speed scales walk, dash, air dash and jump drift (`Spd`). Power scales damage dealt
   (`ApplyHit`, throws). Armor scales damage taken (`ScaleDamage`). Weight scales pushback and launch distance
   taken, not launch height. Charge scales meter gain (`AddMeter`).

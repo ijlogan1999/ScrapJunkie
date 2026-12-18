@@ -273,10 +273,16 @@ namespace ScrapCircuit.Game
         /// </summary>
         public static int[] ArcadeBuild(GameData data, int path, int fight)
         {
-            // One part per body slot, so a build is at most the path's four special parts.
-            var build = new List<int> { GameData.SpecialCardId(path, 1) };
+            // Like a player, an opponent starts from its path's core; later fights add arms, legs and a head.
+            var build = new List<int>();
+            int core = data.CoreCard(path);
+            if (core >= 0) build.Add(core);
             int parts = fight >= 5 ? 4 : fight >= 3 ? 3 : fight >= 1 ? 2 : 1;
-            for (int n = 2; n <= parts; n++) if (data.Card(GameData.SpecialCardId(path, n)) != null) build.Add(GameData.SpecialCardId(path, n));
+            for (int n = 1; n <= 4 && build.Count < parts; n++)
+            {
+                int id = GameData.SpecialCardId(path, n);
+                if (id != core && data.Card(id) != null) build.Add(id);
+            }
             return build.ToArray();
         }
 
@@ -474,13 +480,13 @@ namespace ScrapCircuit.Game
             cursor = Mathf.Clamp(lastCursor, 0, Mathf.Max(0, count - 1));
             twoHumans = GameFlow.Mode == MatchMode.Versus;
             MenuStage.Show(App, new Color(0.16f, 0.14f, 0.34f));
-            Header("ONE ROBOT. SIX PATHS.", UiKit.Purple);
+            Header("ONE ROBOT. BUILD IT YOUR WAY.", UiKit.Purple);
 
             UiKit.Label("Name", Root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -200f), new Vector2(700f, 110f), "SCRAPPER", 110, Color.white, TextAnchor.UpperLeft);
             UiKit.Paragraph("Rules", Root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -320f), new Vector2(520f, 360f),
                 "<color=#FFD61A>EVERY FIGHT STARTS STOCK</color>\nNo specials. Just fists, feet and a grab.\n\n" +
-                "<color=#FFD61A>LOSE A ROUND, BOLT ON A PART</color>\nHead, arms, chest or legs. Each part brings a move or ability and its path's stats. Your first part sets your <color=#33F2FF>PATH</color>.\n\n" +
-                "<color=#FFD61A>AFTER THAT</color>\nOne offer is always from your path. The other two can be from anywhere. One part per body slot, so mix freely.",
+                "<color=#FFD61A>LOSE A ROUND, BOLT ON A PART</color>\nYour first pick is a <color=#33F2FF>CORE</color>: a new torso, and nothing else changes. After that it is heads, arms and legs, one at a time.\n\n" +
+                "<color=#FFD61A>PARTS HAVE STATS</color>\nEach part brings a move or ability and its type's stats. One offer always matches your core. The other two can be anything, so mix freely.",
                 28, Color.white, TextAnchor.UpperLeft);
             p1Device = UiKit.Label("Device0", Root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 280f), new Vector2(600f, 40f), "", 26, new Color(1f, 1f, 1f, 0.8f), TextAnchor.LowerLeft);
             p2Device = UiKit.Label("Device1", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 280f), new Vector2(600f, 40f), "", 26, new Color(1f, 1f, 1f, 0.8f), TextAnchor.LowerRight);
@@ -497,13 +503,14 @@ namespace ScrapCircuit.Game
                     new Vector2(-total / 2f + tileW / 2f + i * (tileW + gap), 100f), new Vector2(tileW, 150f), RobotLook.PathColor(data, i));
                 tiles[i] = tile.rectTransform;
                 UiKit.Label("Name", tile.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(tileW, 70f), UiKit.PathName(data, i), 40, Color.white);
-                MoveDef sig = UiKit.PathSpecial(data, i, 1);
+                CardDef coreCard = data.Card(data.CoreCard(i));
+                MoveDef sig = coreCard != null && coreCard.Move >= 0 ? data.Moves[coreCard.Move] : null;
                 UiKit.Label("Sig", tile.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -36f), new Vector2(tileW, 40f), sig != null ? sig.Name.ToUpperInvariant() : "", 22, UiKit.Ink, TextAnchor.MiddleCenter, false);
             }
             Image mk = UiKit.Image("Marker", Root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(190f, 56f), UiKit.Ink, ProcTex.PanelSprite, true);
             marker = mk.rectTransform;
             UiKit.Label("T", mk.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(190f, 52f), "PREVIEW", 34, UiKit.Yellow);
-            Hint.text = "LEFT/RIGHT: PREVIEW A PATH    L: FIGHT    M: BACK" + (twoHumans ? "    H: SWITCH DEVICE (EACH PLAYER)" : "");
+            Hint.text = "LEFT/RIGHT: PREVIEW A PART TYPE    L: FIGHT    M: BACK" + (twoHumans ? "    H: SWITCH DEVICE (EACH PLAYER)" : "");
             Refresh();
         }
 
@@ -537,8 +544,8 @@ namespace ScrapCircuit.Game
             {
                 CardDef c = data.Card(GameData.SpecialCardId(p, n));
                 if (c == null) continue;
-                sb.Append(n == 1 ? "<color=#33F2FF>" : "<color=#c8c8dc>").Append(RobotLook.BodyNames[c.Body]).Append(":  ").Append(c.Name);
-                if (n == 1) sb.Append("  (signature)");
+                bool core = c.Body == BodySlot.Chest;
+                sb.Append(core ? "<color=#33F2FF>" : "<color=#c8c8dc>").Append(core ? "CORE" : RobotLook.BodyNames[c.Body]).Append(":  ").Append(c.Name);
                 sb.Append("</color>\n");
             }
             MoveDef sup = UiKit.PathSuper(data, p);
@@ -820,7 +827,7 @@ namespace ScrapCircuit.Game
                 bool owned = (upgrades & (1u << u)) != 0;
                 right.Append(owned ? "<color=#59EB4D>" : "<color=#b8b8d0>").Append(d.Input).Append("   ").Append(d.Name).Append("</color>\n");
             }
-            right.Append("\n<color=#FFD61A>THE TWIST</color>\nEveryone starts as the same stock robot. After every\nround the LOSER bolts on 1 of 3 body parts: a head,\narms, a chest or legs. A part brings a move or ability\nand its path's stats (grappler parts hit harder but\nslow you down, trickster parts are fast but light).\nYour first part sets your PATH. After that one offer\nis always from your path, the other two are random.");
+            right.Append("\n<color=#FFD61A>THE TWIST</color>\nEveryone starts as the same stock robot. After every\nround the LOSER bolts on 1 of 3 body parts. The first\npick is a CORE: a new torso only. After that come\nheads, arms and legs. A part brings a move or ability\nand its type's stats (grappler parts hit harder but\nslow you down, trickster parts are fast but light).\nOne offer always matches your core's type. The other\ntwo are random.");
             UiKit.Paragraph("Right", Root, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-80f, -200f), new Vector2(880f, 820f), right.ToString(), 30, Color.white);
             Hint.text = "M OR L: BACK";
         }

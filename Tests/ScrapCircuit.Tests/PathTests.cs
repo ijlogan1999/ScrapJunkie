@@ -102,7 +102,9 @@ namespace ScrapCircuit.Tests
                 Assert.Equal(new[] { BodySlot.Head, BodySlot.Arms, BodySlot.Chest, BodySlot.Legs }, bodies);
             }
             foreach (CardDef c in D.Cards) Assert.InRange(c.Body, 0, BodySlot.Count - 1);
-            for (int b = 0; b < BodySlot.Count; b++) Assert.True(D.Cards.Count(c => c.Body == b) >= 8, "few parts for " + BodySlot.Names[b]);
+            for (int b = 0; b < BodySlot.Count; b++) Assert.True(D.Cards.Count(c => c.Body == b) >= 6, "few parts for " + BodySlot.Names[b]);
+            // The chest is always taken by the first pick (a core), so no upgrade may live there.
+            Assert.DoesNotContain(D.Cards, c => !c.IsSpecial && c.Body == BodySlot.Chest);
         }
 
         [Fact]
@@ -288,7 +290,7 @@ namespace ScrapCircuit.Tests
                     if (round == 1)
                     {
                         Assert.Equal(-1, r.P2.Path);
-                        Assert.All(cards, id => Assert.Equal(0, (id - GameData.SpecialCardBase) % 4));
+                        Assert.All(cards, id => Assert.Equal(id, D.CoreCard(D.Card(id).Path)));
                     }
                     else Assert.Equal(r.P2.Path, D.Card(cards[0]).Path);
                     int pick = (int)((seed + (uint)round) % 3);
@@ -299,6 +301,22 @@ namespace ScrapCircuit.Tests
                     Assert.Equal(round, r.P2.UpgradeCount);
                 }
             }
+        }
+
+        [Fact]
+        public void PickingACoreOnlyChangesTheTorso()
+        {
+            var r = new Rig("scrap", "scrap", training: false, seed: 5);
+            KillP2(r);
+            Assert.True(r.Until(() => r.St.M.Phase == Phase.CardPick, 600));
+            int core = r.St.M.Offer(0);
+            PickCard(r, 0);
+            Assert.Equal(core, r.P2.Part(BodySlot.Chest));
+            Assert.Equal(-1, r.P2.Part(BodySlot.Head));
+            Assert.Equal(-1, r.P2.Part(BodySlot.Arms));
+            Assert.Equal(-1, r.P2.Part(BodySlot.Legs));
+            Assert.Equal(D.Card(core).Path, r.P2.Path);
+            foreach (PathDef p in D.Paths) Assert.True(D.CoreCard(p.Index) >= 0, p.Id + " has no core");
         }
 
         [Fact]
@@ -358,7 +376,7 @@ namespace ScrapCircuit.Tests
             int scrap = D.RobotIndex("scrap");
             for (int path = 0; path < 6; path++)
             {
-                int[] b0 = { GameData.SpecialCardId(path, 1) }, b1 = { GameData.SpecialCardId((path + 3) % 6, 1) };
+                int[] b0 = { D.CoreCard(path) }, b1 = { D.CoreCard((path + 3) % 6) };
                 var a = AutoMatch.Run(D, scrap, scrap, Difficulty.Hard, Difficulty.Normal, (uint)(40 + path), build0: b0, build1: b1);
                 var b = AutoMatch.Run(D, scrap, scrap, Difficulty.Hard, Difficulty.Normal, (uint)(40 + path), build0: b0, build1: b1);
                 Assert.Null(a.SoftLock);

@@ -236,6 +236,12 @@ namespace ScrapCircuit.Sim
         public CardDef Card(int id) { CardDef c; return cardById.TryGetValue(id, out c) ? c : null; }
         public static bool IsSpecialCard(int id) { return id >= SpecialCardBase; }
         public static int SpecialCardId(int path, int n) { return SpecialCardBase + path * 4 + (n - 1); }
+        /// <summary>A path's core: its chest part, the kind of part offered as the first pick. -1 if it has none.</summary>
+        public int CoreCard(int path)
+        {
+            for (int i = 0; i < Cards.Count; i++) if (Cards[i].IsSpecial && Cards[i].Path == path && Cards[i].Body == BodySlot.Chest) return Cards[i].Id;
+            return -1;
+        }
         public int PathIndex(string id) { for (int i = 0; i < Paths.Count; i++) if (Paths[i].Id == id) return i; return -1; }
         public readonly Tuning T = new Tuning();
         public int EchoActor = -1, SelfDestructActor = -1;

@@ -303,15 +303,15 @@ namespace ScrapCircuit.Sim
                 CardDef c = Data.Cards[i];
                 if (c.Id == ex0 || c.Id == ex1) continue;
                 if (path >= 0 && c.Path != path) continue;
-                // The first card of a match is always a path's signature special, so it defines the build.
-                if (firstPick && !(c.IsSpecial && c.Requires < 0 && (c.Id - GameData.SpecialCardBase) % 4 == 0)) continue;
+                // The first part of a match is always a core: a path's chest piece. Only the torso changes.
+                if (firstPick && !(c.IsSpecial && c.Requires < 0 && c.Body == BodySlot.Chest)) continue;
                 if (CardAvailable(p, c)) cardBuf[n++] = c.Id;
             }
             return n;
         }
 
         /// <summary>
-        /// Before a fighter has a path: three signature specials from three different paths. After that: one
+        /// Before a fighter has a path: three cores (chest parts) from three different paths. After that: one
         /// guaranteed card from the fighter's own path plus two drawn at random from the whole pool.
         /// </summary>
         bool BuildOffer(int p)

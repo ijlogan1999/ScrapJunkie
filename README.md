@@ -9,8 +9,8 @@ There is **one robot, SCRAPPER**, and every fight starts with it stock: normals,
 super, no specials. Every upgrade is a **body part**: a head, arms, a chest or legs, one per body slot.
 A part brings a move or ability plus the stats of its **path** (**STRIKER**, **GRAPPLER**, **ZONER**,
 **PUPPETEER**, **TANK**, **TRICKSTER**): grappler parts hit harder but make you heavy and slow,
-trickster parts make you fast but light. The first part a player picks sets their path (and super).
-After that every offer holds one part from the player's own path plus two drawn from all paths, so a
+trickster parts make you fast but light. The first pick is always a **core**: a new torso and nothing
+else. After that every offer holds one part of the same type as the core plus two drawn from all types, so a
 full grappler with a trickster head is a real build. The robot on screen is assembled from the parts
 it owns.
 Modes: Versus CPU (3 difficulties), Local Versus, Arcade, Training.

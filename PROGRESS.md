@@ -14,6 +14,8 @@ Resume any session with: "continue from PROGRESS.md".
 - BODY PARTS REWORK (owner's request, 2026-12-18): every card is a part for one of four body slots and
   adds path stats (speed, power, armor, weight, charge). The robot view is assembled from the owned
   parts. See docs/SIM_NOTES.md "Body parts and stats". 267 tests pass, headless quick run clean.
+- FIRST PICK IS A CORE (owner's clarification, 2026-12-18): the first offer is three chest parts; only
+  the torso changes. 268 tests pass, headless quick run clean.
 - Unity layer (Assets/Scripts/Game, Editor): project shell with first-open setup and Build All, input with
   rebinding, toon shader, robot views with procedural animation and chassis swap on path choice, actors,
   VFX, audio, HUD with card picker, two stages, all menus (title, main, mode, robot bay, stage select,

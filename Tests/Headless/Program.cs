@@ -66,7 +66,7 @@ namespace ScrapCircuit.Headless
             Parallel.For(0, jobs.Count, i =>
             {
                 var j = jobs[i];
-                try { results[i] = AutoMatch.Run(data, scrap, scrap, Diff(j.mix[0]), Diff(j.mix[1]), j.seed, build0: new[] { GameData.SpecialCardId(j.a, 1) }, build1: new[] { GameData.SpecialCardId(j.b, 1) }); }
+                try { results[i] = AutoMatch.Run(data, scrap, scrap, Diff(j.mix[0]), Diff(j.mix[1]), j.seed, build0: new[] { data.CoreCard(j.a) }, build1: new[] { data.CoreCard(j.b) }); }
                 catch (Exception ex) { errors[i] = ex.ToString(); }
             });
 
@@ -119,7 +119,7 @@ namespace ScrapCircuit.Headless
                 }
                 Console.WriteLine("    overall: P1 wins " + allWins * 100 / Math.Max(1, allGames) + "% of " + allGames + " matches, avg round " + (allFight / 60.0 / Math.Max(1, allRounds)).ToString("0.0") + " s, time-outs " + allTimeouts + "/" + allRounds + " rounds");
                 // per-robot win rate (both sides), mirror matches excluded
-                Console.Write("    win rate by starting path: ");
+                Console.Write("    win rate by starting core: ");
                 for (int a = 0; a < n; a++)
                 {
                     int w = 0, g = 0;
@@ -135,7 +135,7 @@ namespace ScrapCircuit.Headless
             }
 
             Console.WriteLine();
-            Console.WriteLine("=== Card picks by starting path (the starting signature special is pre-applied, not counted)");
+            Console.WriteLine("=== Card picks by starting path (the starting core is pre-applied, not counted)");
             foreach (var kv in picks)
             {
                 var parts = kv.Value.OrderByDescending(x => x.Value).Select(x => data.Card(x.Key).Name + ":" + x.Value);

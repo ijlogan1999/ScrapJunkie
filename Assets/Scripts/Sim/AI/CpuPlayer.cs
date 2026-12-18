@@ -808,7 +808,13 @@ namespace ScrapCircuit.Sim
         RobotDef Style(GameSim sim)
         {
             int path = sim.S.F[P].Path;
-            if (path >= 0 && path < data.Paths.Count && data.Paths[path].Kit >= 0) return data.Robots[data.Paths[path].Kit];
+            if (path >= 0 && path < data.Paths.Count && data.Paths[path].Kit >= 0)
+            {
+                // The kit's style (keep-away, rushdown...) is built around its first special. Until the build
+                // owns that move, play the plain robot's style: a zoner core alone has nothing to zone with.
+                RobotDef kit = data.Robots[data.Paths[path].Kit];
+                if (kit.SpecialMove[1] >= 0 && sim.S.F[P].SlotOfMove(kit.SpecialMove[1]) != 0) return kit;
+            }
             return sim.Robot(P);
         }
 

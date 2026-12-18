@@ -30,8 +30,8 @@ namespace ScrapCircuit.Tests
             }
             if (f.Path < 0 && SpecialCount(f) < 4)
             {
-                // First card of a build: three signature specials from three different paths.
-                foreach (int id in cards) { Assert.True(GameData.IsSpecialCard(id)); Assert.Equal(0, (id - GameData.SpecialCardBase) % 4); }
+                // First part of a build: three cores (chest parts) from three different paths.
+                foreach (int id in cards) { Assert.True(GameData.IsSpecialCard(id)); Assert.Equal(BodySlot.Chest, sim.Data.Card(id).Body); }
                 Assert.Equal(3, cards.Select(id => sim.Data.Card(id).Path).Distinct().Count());
             }
             else

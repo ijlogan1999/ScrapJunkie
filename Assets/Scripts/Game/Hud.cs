@@ -497,7 +497,7 @@ namespace ScrapCircuit.Game
             int picker = Mathf.Clamp(ms.Picker, 0, 1);
             int myPath = sim.S.F[picker].Path;
             GameData data = sim.Data;
-            cardHeader.text = "PLAYER " + (picker + 1) + (myPath < 0 ? ": CHOOSE YOUR FIRST PART" : ": BOLT ON A PART");
+            cardHeader.text = "PLAYER " + (picker + 1) + (myPath < 0 ? ": CHOOSE YOUR CORE" : ": BOLT ON A PART");
             cardHeader.color = myPath < 0 ? UiKit.Yellow : RobotLook.PathColor(data, myPath);
             for (int i = 0; i < ms.OfferCount && i < cards.Length; i++)
             {
@@ -521,7 +521,7 @@ namespace ScrapCircuit.Game
                 if (myPath >= 0 && cardPath == myPath)
                 {
                     Image tag = UiKit.Image("Mine", card, TopCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(230f, 44f), UiKit.Ink, ProcTex.RoundSprite, true);
-                    UiKit.Label("T", tag.transform, Center, Center, new Vector2(0f, 1f), new Vector2(230f, 42f), "YOUR PATH", 28, UiKit.Yellow, TextAnchor.MiddleCenter, false);
+                    UiKit.Label("T", tag.transform, Center, Center, new Vector2(0f, 1f), new Vector2(230f, 42f), "MATCHES YOUR CORE", 22, UiKit.Yellow, TextAnchor.MiddleCenter, false);
                 }
                 UiKit.Label("Name", card, TopCenter, TopCenter, new Vector2(0f, -272f), new Vector2(420f, 70f), UiKit.CardName(data, id).ToUpperInvariant(), 46, UiKit.Ink, TextAnchor.MiddleCenter, false);
                 string input = UiKit.CardInput(sim, picker, id);
