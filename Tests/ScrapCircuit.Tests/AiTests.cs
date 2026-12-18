@@ -204,7 +204,10 @@ namespace ScrapCircuit.Tests
                 var used = new HashSet<string>();
                 for (uint s = 0; s < 6; s++)
                 {
-                    var sim = new GameSim(Data, new MatchConfig { Robot0 = r, Robot1 = (r + 1 + (int)s) % 6, Seed = 60 + s });
+                    // The robot fields its own kit: its path's other three specials are pre-built so the whole toolkit is in play.
+                    int path = Data.Paths.FindIndex(pd => pd.Kit == r);
+                    var build = new[] { GameData.SpecialCardId(path, 2), GameData.SpecialCardId(path, 3), GameData.SpecialCardId(path, 4) };
+                    var sim = new GameSim(Data, new MatchConfig { Robot0 = r, Robot1 = (r + 1 + (int)s) % 6, Seed = 60 + s, Build0 = build });
                     var a = new CpuPlayer(Data, 0, Difficulty.Hard, 21 + s);
                     var b = new CpuPlayer(Data, 1, Difficulty.Hard, 22 + s);
                     for (int f = 0; f < 150000 && sim.S.M.Phase != Phase.MatchEnd; f++)

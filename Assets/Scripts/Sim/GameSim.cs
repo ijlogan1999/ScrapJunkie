@@ -17,11 +17,14 @@ namespace ScrapCircuit.Sim
         public uint Seed = 1;
         public bool Training;
         public int RoundsToWin, RoundSeconds;   // 0 = use tuning defaults
+        /// <summary>Optional cards each fighter starts the match with (pre-built opponents, tests). They do not
+        /// count toward the per-match upgrade limit.</summary>
+        public int[] Build0, Build1;
     }
 
     /// <summary>
     /// Deterministic 60 Hz fighting simulation. State changes only through Step(inputs).
-    /// Card ids: 0..14 = Upgrade enum, 100 + n = unlock Special n.
+    /// Card ids: 0..14 = Upgrade enum, 100 + path * 4 + (n - 1) = special n of a path (see GameData.Cards).
     /// </summary>
     public sealed partial class GameSim
     {
@@ -56,7 +59,12 @@ namespace ScrapCircuit.Sim
             for (int p = 0; p < 2; p++)
             {
                 S.F[p].Robot = p == 0 ? Config.Robot0 : Config.Robot1;
-                S.F[p].Unlocks = 1 << 1;
+                // A robot that defines its own specials (the path kits, when fielded directly) starts with Special 1.
+                // The base robot defines none: every special comes from a card.
+                var r = Data.Robots[S.F[p].Robot];
+                if (r.SpecialMove[1] >= 0) S.F[p].SetSp(1, r.SpecialMove[1]);
+                int[] build = p == 0 ? Config.Build0 : Config.Build1;
+                if (build != null) for (int i = 0; i < build.Length; i++) ApplyCard(p, build[i]);
             }
             StartRound();
             if (Config.Training) S.M.Phase = Phase.Fight;
@@ -77,7 +85,8 @@ namespace ScrapCircuit.Sim
             var r = Data.Robots[o.Robot];
             var f = new FighterState
             {
-                Robot = o.Robot, Wins = o.Wins, Meter = o.Meter, Upgrades = o.Upgrades, Unlocks = o.Unlocks, UpgradeCount = o.UpgradeCount,
+                Robot = o.Robot, Wins = o.Wins, Meter = o.Meter, Upgrades = o.Upgrades, UpgradeCount = o.UpgradeCount,
+                Sp1 = o.Sp1, Sp2 = o.Sp2, Sp3 = o.Sp3, Sp4 = o.Sp4, SuperP1 = o.SuperP1, PathP1 = o.PathP1,
                 X = x, Facing = x <= 0 ? 1 : -1, Move = -1,
                 Health = Fx.Max(r.Health - o.CarryDamage, Fx.Permille(r.Health, T.CarryHealthFloor))
             };
@@ -266,33 +275,61 @@ namespace ScrapCircuit.Sim
             StartRound();
         }
 
-        /// <summary>Exactly one special-unlock card while specials are locked, plus unowned universal upgrades.</summary>
+        readonly int[] cardBuf = new int[64];
+
+        /// <summary>True when the fighter could take this card now: not owned, prerequisite owned, and for a special a free slot.</summary>
+        public bool CardAvailable(int p, CardDef c)
+        {
+            ref FighterState f = ref S.F[p];
+            if (c.IsSpecial)
+            {
+                if (c.Move < 0 || f.SlotOfMove(c.Move) != 0) return false;
+                if (f.Unlocked(1) && f.Unlocked(2) && f.Unlocked(3) && f.Unlocked(4)) return false;
+                if (c.Requires >= 0) { CardDef req = Data.Card(c.Requires); if (req == null || f.SlotOfMove(req.Move) == 0) return false; }
+                return true;
+            }
+            return !f.Has(c.Upgrade);
+        }
+
+        int Candidates(int p, int path, bool firstPick, int ex0, int ex1)
+        {
+            int n = 0;
+            for (int i = 0; i < Data.Cards.Count && n < cardBuf.Length; i++)
+            {
+                CardDef c = Data.Cards[i];
+                if (c.Id == ex0 || c.Id == ex1) continue;
+                if (path >= 0 && c.Path != path) continue;
+                // The first card of a match is always a path's signature special, so it defines the build.
+                if (firstPick && !(c.IsSpecial && c.Requires < 0 && (c.Id - GameData.SpecialCardBase) % 4 == 0)) continue;
+                if (CardAvailable(p, c)) cardBuf[n++] = c.Id;
+            }
+            return n;
+        }
+
+        /// <summary>
+        /// Before a fighter has a path: three signature specials from three different paths. After that: one
+        /// guaranteed card from the fighter's own path plus two drawn at random from the whole pool.
+        /// </summary>
         bool BuildOffer(int p)
         {
             ref FighterState f = ref S.F[p];
-            var r = Data.Robots[f.Robot];
-            int count = 0, o0 = -1, o1 = -1, o2 = -1;
-
-            int locked = 0, lockedMask = 0;
-            for (int n = 2; n <= 4; n++) if (r.HasSpecial(n) && !f.Unlocked(n)) { locked++; lockedMask |= 1 << n; }
-            if (locked > 0)
+            int o0 = -1, o1 = -1, o2 = -1, count = 0, n;
+            bool first = f.Path < 0;
+            if (!first)
             {
-                int pick = RandomRange(locked);
-                for (int n = 2; n <= 4; n++)
-                    if ((lockedMask & (1 << n)) != 0 && pick-- == 0) { o0 = UnlockCardBase + n; count = 1; }
+                n = Candidates(p, f.Path, false, -1, -1);
+                if (n > 0) { o0 = cardBuf[RandomRange(n)]; count = 1; }
             }
-            uint pool = 0; int poolCount = 0;
-            for (int u = 0; u < (int)Upgrade.Count; u++) if (!f.Has((Upgrade)u)) { pool |= 1u << u; poolCount++; }
-            while (count < 3 && poolCount > 0)
+            for (int pass = 0; pass < 2 && count < 3; pass++)
             {
-                int pick = RandomRange(poolCount);
-                for (int u = 0; u < (int)Upgrade.Count; u++)
+                // pass 0 keeps the first-pick rule; pass 1 fills any gap from the whole pool
+                while (count < 3)
                 {
-                    if ((pool & (1u << u)) == 0 || pick-- != 0) continue;
-                    pool &= ~(1u << u); poolCount--;
-                    if (count == 0) o0 = u; else if (count == 1) o1 = u; else o2 = u;
+                    n = Candidates(p, -1, first && pass == 0, count > 0 ? o0 : -1, count > 1 ? o1 : -1);
+                    if (n == 0) break;
+                    int card = cardBuf[RandomRange(n)];
+                    if (count == 0) o0 = card; else if (count == 1) o1 = card; else o2 = card;
                     count++;
-                    break;
                 }
             }
             if (count == 0) return false;
@@ -320,8 +357,69 @@ namespace ScrapCircuit.Sim
 
         void ApplyCard(int p, int card)
         {
-            if (card >= UnlockCardBase) S.F[p].Unlocks |= 1 << (card - UnlockCardBase);
-            else S.F[p].Upgrades |= 1u << card;
+            CardDef c = Data.Card(card);
+            if (c == null) return;
+            ref FighterState f = ref S.F[p];
+            if (c.IsSpecial)
+            {
+                if (f.SlotOfMove(c.Move) == 0)
+                {
+                    int slot = 4;
+                    for (int n = 4; n >= 1; n--) if (!f.Unlocked(n)) slot = n;      // first free slot
+                    f.SetSp(slot, c.Move);
+                }
+            }
+            else f.Upgrades |= 1u << card;
+            // The first card with a path commits the build to it and brings that path's super.
+            if (f.Path < 0 && c.Path >= 0)
+            {
+                f.PathP1 = c.Path + 1;
+                if (Data.Paths[c.Path].Super >= 0) f.SuperP1 = Data.Paths[c.Path].Super + 1;
+            }
+        }
+
+        /// <summary>Training/debug: give or take away any card. Taking a special empties its slot.</summary>
+        public void SetCard(int p, int card, bool on)
+        {
+            CardDef c = Data.Card(card);
+            if (c == null) return;
+            ref FighterState f = ref S.F[p];
+            if (on) { ApplyCard(p, card); return; }
+            if (c.IsSpecial) { int slot = f.SlotOfMove(c.Move); if (slot != 0) f.SetSp(slot, -1); }
+            else f.Upgrades &= ~(1u << card);
+        }
+
+        public bool HasCard(int p, int card)
+        {
+            CardDef c = Data.Card(card);
+            if (c == null) return false;
+            return c.IsSpecial ? S.F[p].SlotOfMove(c.Move) != 0 : S.F[p].Has(c.Upgrade);
+        }
+
+        /// <summary>Training/debug: set or clear (-1) the build's path and its super.</summary>
+        public void SetPath(int p, int path)
+        {
+            ref FighterState f = ref S.F[p];
+            f.PathP1 = path + 1;
+            f.SuperP1 = path >= 0 && path < Data.Paths.Count && Data.Paths[path].Super >= 0 ? Data.Paths[path].Super + 1 : 0;
+        }
+
+        /// <summary>The move a fighter's special slot n (1..4) performs on the ground or in the air, or -1.</summary>
+        public int SpecialFor(int p, int n, bool air)
+        {
+            int idx = S.F[p].SpMove(n);
+            if (idx < 0) return -1;
+            MoveDef m = Data.Moves[idx];
+            return air ? m.AirVersion : (m.GroundOk ? idx : -1);
+        }
+
+        /// <summary>The fighter's super: the path's once a path is chosen, otherwise the robot's own.</summary>
+        public int SuperFor(int p, bool air)
+        {
+            ref FighterState f = ref S.F[p];
+            if (f.SuperP1 > 0) { MoveDef m = Data.Moves[f.SuperP1 - 1]; return air ? m.AirVersion : (m.GroundOk ? f.SuperP1 - 1 : -1); }
+            var r = Data.Robots[f.Robot];
+            return air ? r.AirSlots[(int)Slot.Super] : r.Slots[(int)Slot.Super];
         }
 
         // ---------------------------------------------------------------- training / debug API
@@ -351,7 +449,7 @@ namespace ScrapCircuit.Sim
         public void SetUnlock(int p, int n, bool on)
         {
             if (n < 2 || n > 4) return;
-            if (on) S.F[p].Unlocks |= 1 << n; else S.F[p].Unlocks &= ~(1 << n);
+            S.F[p].SetSp(n, on ? Robot(p).SpecialMove[n] : -1);
         }
 
         public void SetMeter(int p, int meter) { S.F[p].Meter = Fx.Clamp(meter, 0, T.MeterMax); }

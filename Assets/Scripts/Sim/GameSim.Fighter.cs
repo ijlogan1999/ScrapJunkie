@@ -52,7 +52,7 @@ namespace ScrapCircuit.Sim
             {
                 if (L && M && H)
                 {
-                    int mv = MoveFor(r, Slot.Super, air);
+                    int mv = SuperFor(p, air);
                     if (mv >= 0 && f.Meter >= Data.Moves[mv].MeterCost) return MoveAct(mv, 3);
                 }
                 else if (L && M && Sp)
@@ -85,10 +85,10 @@ namespace ScrapCircuit.Sim
                 {
                     int num = L ? 2 : M ? 3 : 4;
                     if (!f.Unlocked(num)) return Nothing(2);     // locked specials do nothing
-                    return MoveAct(MoveFor(r, Slot.Sp1 + (num - 1), air), 2);
+                    return MoveAct(SpecialFor(p, num, air), 2);
                 }
             }
-            if (Sp) return MoveAct(MoveFor(r, Slot.Sp1, air), 1);
+            if (Sp) return MoveAct(SpecialFor(p, 1, air), 1);
             int b = H ? 2 : M ? 1 : L ? 0 : -1;
             if (b < 0) return Nothing(0);
             Slot slot = (air ? Slot.JL : down ? Slot.S2L : Slot.S5L) + b;

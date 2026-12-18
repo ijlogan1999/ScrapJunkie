@@ -18,9 +18,9 @@ namespace ScrapCircuit.Sim
     /// <summary>Runs a complete CPU-vs-CPU match headlessly and collects health-check statistics.</summary>
     public static class AutoMatch
     {
-        public static MatchStats Run(GameData data, int robot0, int robot1, Difficulty d0, Difficulty d1, uint seed, int roundsToWin = 0, int frameCap = 150000)
+        public static MatchStats Run(GameData data, int robot0, int robot1, Difficulty d0, Difficulty d1, uint seed, int roundsToWin = 0, int frameCap = 150000, int[] build0 = null, int[] build1 = null)
         {
-            var sim = new GameSim(data, new MatchConfig { Robot0 = robot0, Robot1 = robot1, Seed = seed, RoundsToWin = roundsToWin });
+            var sim = new GameSim(data, new MatchConfig { Robot0 = robot0, Robot1 = robot1, Seed = seed, RoundsToWin = roundsToWin, Build0 = build0, Build1 = build1 });
             var a = new CpuPlayer(data, 0, d0, seed * 31 + 7);
             var b = new CpuPlayer(data, 1, d1, seed * 17 + 3);
             var st = new MatchStats();

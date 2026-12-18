@@ -174,15 +174,15 @@ namespace ScrapCircuit.Sim
         {
             ref FighterState f = ref sim.S.F[P];
             var r = sim.Robot(P);
-            int idx = air ? r.AirSlots[(int)s] : r.Slots[(int)s];
+            int idx;
+            if (s >= Slot.Sp1 && s <= Slot.Sp4) idx = sim.SpecialFor(P, s - Slot.Sp1 + 1, air);
+            else if (s == Slot.Super) idx = sim.SuperFor(P, air);
+            else idx = air ? r.AirSlots[(int)s] : r.Slots[(int)s];
             if (idx < 0) return -1;
             var m = data.Moves[idx];
             if (f.Meter < m.MeterCost) return -1;
             switch (s)
             {
-                case Slot.Sp2: return f.Unlocked(2) ? idx : -1;
-                case Slot.Sp3: return f.Unlocked(3) ? idx : -1;
-                case Slot.Sp4: return f.Unlocked(4) ? idx : -1;
                 case Slot.Emp: return f.Has(Upgrade.EmpBurst) ? idx : -1;
                 case Slot.Grapple: return f.Has(Upgrade.GrappleClaw) ? idx : -1;
                 case Slot.Stomp: return f.Has(Upgrade.ShockwaveStomp) ? idx : -1;
@@ -255,7 +255,7 @@ namespace ScrapCircuit.Sim
             var S = sim.S;
             ref FighterState me = ref S.F[P];
             ref FighterState op = ref S.F[1 - P];
-            var myR = sim.Robot(P); var opR = sim.Robot(1 - P);
+            var myR = Style(sim); var opR = sim.Robot(1 - P);
             Obs ob = obs[(obsHead - delay) & 31];
             int dist = Fx.Abs(op.X - me.X);
             int need = dist - opR.StandW / 2 + 80;
@@ -436,7 +436,7 @@ namespace ScrapCircuit.Sim
         int ActorDefense(GameSim sim, ref FighterState me, int dist)
         {
             var S = sim.S;
-            var myR = sim.Robot(P);
+            var myR = Style(sim);
             for (int i = 0; i < S.A.Length; i++)
             {
                 ref ActorState a = ref S.A[i];
@@ -607,7 +607,7 @@ namespace ScrapCircuit.Sim
 
         int Neutral(GameSim sim, ref FighterState me, ref FighterState op, int dist, int need, bool setupOnly)
         {
-            var myR = sim.Robot(P); var opR = sim.Robot(1 - P);
+            var myR = Style(sim); var opR = sim.Robot(1 - P);
             int aggro = myR.AiAggro, zone = myR.AiZone, want = myR.AiRange;
             bool cornered = Fx.Abs(me.X) > sim.T.StageHalf - 1400 && Fx.Abs(me.X) > Fx.Abs(op.X);
             bool oppGround = op.Y == 0 && op.State != FState.AirHit;
@@ -804,28 +804,38 @@ namespace ScrapCircuit.Sim
             return Btn.L;
         }
 
-        /// <summary>Scores the offered cards for this robot and build. Returns the offer index to take.</summary>
+        /// <summary>Play-style hints: the path's kit once the build has a path, otherwise the robot itself.</summary>
+        RobotDef Style(GameSim sim)
+        {
+            int path = sim.S.F[P].Path;
+            if (path >= 0 && path < data.Paths.Count && data.Paths[path].Kit >= 0) return data.Robots[data.Paths[path].Kit];
+            return sim.Robot(P);
+        }
+
+        /// <summary>Scores the offered cards for this build. Returns the offer index to take.</summary>
         public int PickCard(GameSim sim)
         {
             var M = sim.S.M;
             ref FighterState me = ref sim.S.F[P];
-            var r = sim.Robot(P);
+            var r = Style(sim);
             int best = 0, bestScore = int.MinValue;
-            bool hasShot = false; int unlocked = 0;
+            bool hasShot = false; int specials = 0;
             for (int n = 1; n <= 4; n++)
             {
-                if (!r.HasSpecial(n)) continue;
-                if (me.Unlocked(n)) unlocked++;
-                MoveInfo mi = tab.Moves[r.Slots[(int)Slot.Sp1 + n - 1]];
-                if (mi.Proj && me.Unlocked(n)) hasShot = true;
+                int mv = me.SpMove(n);
+                if (mv < 0) continue;
+                specials++;
+                if (tab.Moves[mv].Proj) hasShot = true;
             }
             for (int i = 0; i < M.OfferCount; i++)
             {
-                int card = M.Offer(i), score;
-                if (card >= GameSim.UnlockCardBase) score = unlocked <= 1 ? 95 : unlocked == 2 ? 68 : 52;   // first unlock is a priority, later ones compete with universals
+                int id = M.Offer(i), score;
+                CardDef card = data.Card(id);
+                if (card == null) continue;
+                if (card.IsSpecial) score = specials == 0 ? 95 : specials == 1 ? 80 : specials == 2 ? 62 : 50;   // a build needs moves first
                 else
                 {
-                    switch ((Upgrade)card)
+                    switch (card.Upgrade)
                     {
                         case Upgrade.RocketBoosters: score = 45 + r.AiAggro / 40; break;
                         case Upgrade.GrappleClaw: score = 50 + r.AiAggro / 25; break;
@@ -835,16 +845,17 @@ namespace ScrapCircuit.Sim
                         case Upgrade.ChainLink: score = 60 + r.AiAggro / 40; break;
                         case Upgrade.LauncherMod: score = 55 + r.AiAggro / 50; break;
                         case Upgrade.WallSplat: score = 55 + r.AiAggro / 50; break;
-                        case Upgrade.CancelCircuit: score = unlocked >= 2 ? 60 : 20; break;
+                        case Upgrade.CancelCircuit: score = specials >= 2 ? 60 : 20; break;
                         case Upgrade.EchoStrike: score = 60; break;
-                        case Upgrade.Overclock: score = r.Health >= 1000 ? 62 : 45; break;
+                        case Upgrade.Overclock: score = 55; break;
                         case Upgrade.RicochetCore: score = hasShot ? 50 : 5; break;
                         case Upgrade.MagnetArms: score = r.AiZone > 300 ? 5 : 35 + r.AiAggro / 25; break;
-                        case Upgrade.BerserkerPlating: score = r.AiZone > 300 || r.Health < 1100 ? 8 : 40; break;
+                        case Upgrade.BerserkerPlating: score = r.AiZone > 300 ? 8 : 40; break;
                         case Upgrade.SelfDestruct: score = 35; break;
                         default: score = 30; break;
                     }
                 }
+                if (me.Path >= 0 && card.Path == me.Path) score += 18;      // lean into the chosen path
                 score += Rand(Level == Difficulty.Easy ? 80 : 20);
                 if (score > bestScore) { bestScore = score; best = i; }
             }

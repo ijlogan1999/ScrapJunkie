@@ -21,19 +21,8 @@ namespace ScrapCircuit.Tests
 
         static void CheckOffer(Rig r, int picker)
         {
-            var m = r.St.M;
-            var f = r.St.F[picker];
-            var robot = Rig.Data.Robots[f.Robot];
-            var cards = Enumerable.Range(0, m.OfferCount).Select(m.Offer).ToList();
-            Assert.Equal(cards.Count, cards.Distinct().Count());
-            bool hasLocked = Enumerable.Range(2, 3).Any(n => robot.HasSpecial(n) && !f.Unlocked(n));
-            Assert.Equal(hasLocked ? 1 : 0, cards.Count(c => c >= GameSim.UnlockCardBase));
-            foreach (int c in cards)
-            {
-                if (c >= GameSim.UnlockCardBase) { Assert.True(robot.HasSpecial(c - 100)); Assert.False(f.Unlocked(c - 100)); }
-                else { Assert.InRange(c, 0, 14); Assert.False(f.Has((Upgrade)c)); }
-            }
-            Assert.Equal(3, m.OfferCount);
+            Assert.Equal(picker, r.St.M.Picker);
+            BuildRules.CheckOffer(r.Sim);
         }
 
         [Fact]
@@ -76,7 +65,7 @@ namespace ScrapCircuit.Tests
             Assert.Equal(Phase.Intro, r.St.M.Phase);
             Assert.Equal(2, r.St.M.Round);
             Assert.Equal(1, r.P2.UpgradeCount); Assert.Equal(0, r.P1.UpgradeCount);
-            Assert.True(card >= 100 ? r.P2.Unlocked(card - 100) : r.P2.Has((Upgrade)card));
+            Assert.True(r.Sim.HasCard(1, card));
             var ev = r.Log.Last(e => e.Type == EventType.CardPicked);
             Assert.Equal(card, ev.A); Assert.Equal(1, ev.Player);
             Assert.Equal(1000, r.P2.Health); Assert.Equal(0, r.ActorCount(ActorKind.Projectile));
@@ -93,9 +82,9 @@ namespace ScrapCircuit.Tests
                 uint owned = seed * 2654435761u % (1u << 15);
                 if (Fx.PopCount((int)owned) > 12) owned &= 0xFFF;
                 r.P2.Upgrades = owned;
-                if (seed % 3 == 0) r.P2.Unlocks |= 1 << 2;
-                if (seed % 5 == 0) r.P2.Unlocks |= (1 << 3) | (1 << 4);
-                if (seed % 15 == 0) r.P2.Unlocks |= 1 << 2;
+                if (seed % 3 == 0) r.Sim.SetUnlock(1, 2, true);
+                if (seed % 5 == 0) { r.Sim.SetUnlock(1, 3, true); r.Sim.SetUnlock(1, 4, true); }
+                if (seed % 7 == 0) r.Sim.SetPath(1, (int)(seed % 6));
                 KillP2(r);
                 Assert.True(r.Until(() => r.St.M.Phase == Phase.CardPick, 600));
                 CheckOffer(r, 1);
@@ -114,13 +103,14 @@ namespace ScrapCircuit.Tests
             r.Step();
             Assert.Equal(Phase.Intro, r.St.M.Phase);
             Assert.Equal(1, r.Log.Last(e => e.Type == EventType.CardPicked).B);
-            Assert.True(card >= 100 ? r.P2.Unlocked(card - 100) : r.P2.Has((Upgrade)card));
+            Assert.True(r.Sim.HasCard(1, card));
         }
 
         [Fact]
         public void AtMostFourUpgradesPerPlayer()
         {
             var r = new Rig(training: false, roundsToWin: 9);
+            int startSpecials = BuildRules.SpecialCount(r.P2);
             for (int round = 1; round <= 6; round++)
             {
                 KillP2(r);
@@ -134,7 +124,7 @@ namespace ScrapCircuit.Tests
                 else Assert.Equal(Phase.Intro, r.St.M.Phase);
             }
             Assert.Equal(4, r.P2.UpgradeCount);
-            Assert.Equal(4, Fx.PopCount((int)r.P2.Upgrades) + Fx.PopCount(r.P2.Unlocks) - 1);
+            Assert.Equal(4, Fx.PopCount((int)r.P2.Upgrades) + BuildRules.SpecialCount(r.P2) - startSpecials);
         }
 
         [Fact]
@@ -144,11 +134,11 @@ namespace ScrapCircuit.Tests
             KillP2(r);
             r.Until(() => r.St.M.Phase == Phase.CardPick, 600);
             r.Step(0, 0, 25); r.Step(0, L);
-            uint up1 = r.P2.Upgrades; int un1 = r.P2.Unlocks;
+            uint up1 = r.P2.Upgrades; int sp1 = BuildRules.SpecialCount(r.P2); int path1 = r.P2.Path;
             KillP2(r);
             r.Until(() => r.St.M.Phase == Phase.CardPick, 600);
             r.Step(0, 0, 25); r.Step(0, L);
-            Assert.Equal(up1, r.P2.Upgrades & up1); Assert.Equal(un1, r.P2.Unlocks & un1);
+            Assert.Equal(up1, r.P2.Upgrades & up1); Assert.True(BuildRules.SpecialCount(r.P2) >= sp1); Assert.Equal(path1, r.P2.Path);
             Assert.Equal(2, r.P2.UpgradeCount);
         }
 
@@ -362,7 +352,7 @@ namespace ScrapCircuit.Tests
             for (int p = 0; p < 2; p++)
             {
                 r.Sim.S.F[p].Upgrades = (1u << 15) - 1 & ~(1u << (int)Upgrade.BerserkerPlating);
-                r.Sim.S.F[p].Unlocks = 0x1E;
+                BuildRules.UnlockAll(r.Sim, p);
                 r.Sim.S.F[p].Meter = 1000;
             }
         }
@@ -382,7 +372,7 @@ namespace ScrapCircuit.Tests
         public void RandomMatchesActuallyExerciseTheGame()
         {
             var r = new Rig(training: false, seed: 5);
-            r.Sim.S.F[0].Unlocks = r.Sim.S.F[1].Unlocks = 0x1E;
+            BuildRules.UnlockAll(r.Sim, 0); BuildRules.UnlockAll(r.Sim, 1);
             int[] a = RandomInputs(77, 6000), b = RandomInputs(78, 6000);
             for (int i = 0; i < 6000; i++) r.Step(a[i], b[i]);
             string stats = string.Join(" ", r.Log.GroupBy(e => e.Type).Select(g => g.Key + "=" + g.Count()));

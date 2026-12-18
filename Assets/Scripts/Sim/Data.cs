@@ -81,6 +81,10 @@ namespace ScrapCircuit.Sim
         public bool IsCrouchHeavy, IsChain4;
 
         public bool HasHit { get { return Hitboxes.Length > 0 || Throw != null; } }
+        /// <summary>The move used when this slot is pressed in the air (itself when airOk), or -1.</summary>
+        public int AirVersion = -1;
+        /// <summary>For special cards: slot name (e.g. "sp1") of another special of the same kit that must be owned first.</summary>
+        public string Requires;
         /// <summary>Frame advantage for the attacker if the first hitbox hits (positive = attacker acts first).</summary>
         public int AdvantageOnHit { get { return Hit.Hitstun - (Active - 1) - Recovery; } }
         public int AdvantageOnBlock { get { return Hit.Blockstun - (Active - 1) - Recovery; } }
@@ -110,6 +114,22 @@ namespace ScrapCircuit.Sim
         public string Key, Name, Desc, Downside, Icon, Category, Input;
     }
 
+    /// <summary>An upgrade path (archetype). Its kit is a robot data file whose specials and super the path grants.</summary>
+    public sealed class PathDef
+    {
+        public int Index, Kit = -1, Super = -1;
+        public string Id, Name, Desc, KitId;
+    }
+
+    /// <summary>One card in the pool. Ids 0..14 are the Upgrade enum; 100 + path * 4 + (n - 1) is special n of a path.</summary>
+    public sealed class CardDef
+    {
+        public int Id, Path = -1, Move = -1, Requires = -1;
+        public bool IsSpecial;
+        public Upgrade Upgrade;
+        public string Name, Desc, Downside, Category, Input;
+    }
+
     public sealed class RobotDef
     {
         public int Index;
@@ -123,6 +143,8 @@ namespace ScrapCircuit.Sim
         public int[] Slots = new int[(int)Slot.Count];
         public int[] AirSlots = new int[(int)Slot.Count];
         public int DroneActor = -1;
+        /// <summary>This robot's own special n (1..4): the ground move, or the air move when it is air-only. -1 if none.</summary>
+        public int[] SpecialMove = { -1, -1, -1, -1, -1 };
         public Dictionary<string, int> MoveByName = new Dictionary<string, int>();
 
         public int MoveIndex(Slot s) { return Slots[(int)s]; }
@@ -176,6 +198,17 @@ namespace ScrapCircuit.Sim
         public readonly List<ActorDef> Actors = new List<ActorDef>();
         public readonly UpgradeDef[] Upgrades = new UpgradeDef[(int)Upgrade.Count];
         public readonly List<string> EventNames = new List<string>();
+        public readonly List<PathDef> Paths = new List<PathDef>();
+        public readonly List<CardDef> Cards = new List<CardDef>();
+        readonly Dictionary<int, CardDef> cardById = new Dictionary<int, CardDef>();
+        public const int SpecialCardBase = 100;
+        /// <summary>The drone used by "deploy" effects when the fighter's own robot defines none.</summary>
+        public int DefaultDrone = -1;
+
+        public CardDef Card(int id) { CardDef c; return cardById.TryGetValue(id, out c) ? c : null; }
+        public static bool IsSpecialCard(int id) { return id >= SpecialCardBase; }
+        public static int SpecialCardId(int path, int n) { return SpecialCardBase + path * 4 + (n - 1); }
+        public int PathIndex(string id) { for (int i = 0; i < Paths.Count; i++) if (Paths[i].Id == id) return i; return -1; }
         public readonly Tuning T = new Tuning();
         public int EchoActor = -1, SelfDestructActor = -1;
 
@@ -226,14 +259,60 @@ namespace ScrapCircuit.Sim
                     r.Slots[s] = d.FindMove(r.Id, SlotNames[s]);
                     r.AirSlots[s] = d.FindMove(r.Id, SlotNames[s] + "_air");
                     if (r.AirSlots[s] < 0 && r.Slots[s] >= 0 && d.Moves[r.Slots[s]].AirOk) r.AirSlots[s] = r.Slots[s];
+                    int own = d.FindMove(r.Id, SlotNames[s]);
+                    if (own >= 0) d.Moves[own].AirVersion = r.AirSlots[s];
                     if (r.Slots[s] >= 0 && !d.Moves[r.Slots[s]].GroundOk) r.Slots[s] = -1;
+                    if (s >= (int)Slot.Sp1 && s <= (int)Slot.Sp4)
+                    {
+                        int own2;
+                        if (!d.moveIds.TryGetValue(r.Id + "." + SlotNames[s], out own2) && !d.moveIds.TryGetValue(r.Id + "." + SlotNames[s] + "_air", out own2)) own2 = -1;
+                        r.SpecialMove[s - (int)Slot.Sp1 + 1] = own2;
+                    }
                 }
                 if (j.Has("drone")) r.DroneActor = d.FindActor(r.Id, j.Str("drone"));
+                if (r.DroneActor >= 0 && d.DefaultDrone < 0) d.DefaultDrone = r.DroneActor;
                 d.Robots.Add(r);
             }
             d.Link();
+            d.BuildCards(u);
             return d;
         }
+
+        void BuildCards(JsonValue u)
+        {
+            if (u.Has("paths"))
+                foreach (var jp in u.Arr("paths"))
+                {
+                    var p = new PathDef { Index = Paths.Count, Id = jp.Str("id"), Name = jp.Str("name", jp.Str("id")), Desc = jp.Str("desc", ""), KitId = jp.Str("kit", "") };
+                    p.Kit = RobotIndex(p.KitId);
+                    if (p.Kit >= 0) p.Super = FindMove(p.KitId, "super");
+                    Paths.Add(p);
+                }
+            var paths = new Dictionary<string, string>();
+            foreach (var ju in u.Arr("upgrades")) paths[ju.Str("id")] = ju.Str("path", "");
+            for (int i = 0; i < Upgrades.Length; i++)
+            {
+                UpgradeDef d = Upgrades[i];
+                Add(new CardDef { Id = i, Upgrade = d.Id, Path = PathIndex(paths[d.Key]), Name = d.Name, Desc = d.Desc, Downside = d.Downside, Category = d.Category, Input = d.Input });
+            }
+            for (int p = 0; p < Paths.Count; p++)
+            {
+                if (Paths[p].Kit < 0) continue;
+                RobotDef kit = Robots[Paths[p].Kit];
+                for (int n = 1; n <= 4; n++)
+                {
+                    int mv = kit.SpecialMove[n];
+                    if (mv < 0) continue;
+                    MoveDef m = Moves[mv];
+                    var c = new CardDef { Id = SpecialCardId(p, n), Path = p, IsSpecial = true, Move = mv, Name = m.Name, Desc = m.Desc, Downside = "", Category = "special", Input = "" };
+                    if (m.Requires != null)
+                        for (int k = 1; k <= 4; k++) if (SlotNames[(int)Slot.Sp1 + k - 1] == m.Requires) c.Requires = SpecialCardId(p, k);
+                    Add(c);
+                }
+            }
+        }
+
+        void Add(CardDef c) { Cards.Add(c); cardById[c.Id] = c; }
 
         public int RobotIndex(string id)
         {
@@ -376,6 +455,7 @@ namespace ScrapCircuit.Sim
             var pinv = j["projInvuln"]; if (pinv != null) { m.ProjInvulnFrom = pinv.At(0); m.ProjInvulnTo = pinv.At(1); }
             var par = j["parry"]; if (par != null) { m.ParryFrom = par.At(0); m.ParryTo = par.At(1); }
             var ctr = j["counter"];
+            m.Requires = j.Has("requires") ? j.Str("requires") : null;
             if (ctr != null) { m.CounterFrom = ctr["frames"].At(0); m.CounterTo = ctr["frames"].At(1); m.CounterMoveName = ctr.Str("move"); }
             var th = j["throw"];
             if (th != null)

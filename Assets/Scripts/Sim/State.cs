@@ -24,11 +24,20 @@ namespace ScrapCircuit.Sim
         public int ThrowProtect, Invuln, TechTimer, DummyGuard;
         public int BufMask, BufTimer, ChordMask, ChordTimer, ActChord, ActAge;
         public uint Upgrades;
-        public int Unlocks, UpgradeCount, DroneRebuild, CarryDamage;
+        public int UpgradeCount, DroneRebuild, CarryDamage;
+        /// <summary>Special slots 1..4 (S, L+S, M+S, H+S), the build's super and its path. Each is stored +1 so that
+        /// 0 means "none" (an empty slot, the robot's own super, no path yet).</summary>
+        public int Sp1, Sp2, Sp3, Sp4, SuperP1, PathP1;
 
         public bool Has(Upgrade u) { return (Upgrades & (1u << (int)u)) != 0; }
-        /// <summary>Special n (1..4) is unlocked. Special 1 always is.</summary>
-        public bool Unlocked(int n) { return (Unlocks & (1 << n)) != 0; }
+        /// <summary>Move index in special slot n (1..4), or -1 when the slot is empty (locked).</summary>
+        public int SpMove(int n) { return (n == 1 ? Sp1 : n == 2 ? Sp2 : n == 3 ? Sp3 : n == 4 ? Sp4 : 0) - 1; }
+        public void SetSp(int n, int move) { int v = move + 1; if (n == 1) Sp1 = v; else if (n == 2) Sp2 = v; else if (n == 3) Sp3 = v; else if (n == 4) Sp4 = v; }
+        /// <summary>Special slot n (1..4) holds a move.</summary>
+        public bool Unlocked(int n) { return SpMove(n) >= 0; }
+        /// <summary>The upgrade path this build committed to with its first card (0..5), or -1.</summary>
+        public int Path { get { return PathP1 - 1; } }
+        public int SlotOfMove(int move) { for (int n = 1; n <= 4; n++) if (SpMove(n) == move) return n; return 0; }
         public bool Airborne { get { return Y > 0 || State == FState.Air || State == FState.AirDash || State == FState.AirHit; } }
     }
 

@@ -13,7 +13,9 @@ namespace ScrapCircuit.Headless
     /// </summary>
     public static class Program
     {
-        public static readonly string[] Roster = { "volt", "crusher", "signal", "hive", "bulwark", "glitch" };
+        // One playable robot ("scrap"); the six kits supply each path's specials and super.
+        public static readonly string[] Files = { "scrap", "volt", "crusher", "signal", "hive", "bulwark", "glitch" };
+        public static string[] Roster = new string[0]; // path ids, filled from the data
 
         static string DataDir()
         {
@@ -26,7 +28,7 @@ namespace ScrapCircuit.Headless
         public static GameData LoadData()
         {
             string d = DataDir();
-            return GameData.Load(File.ReadAllText(Path.Combine(d, "universal.json")), Roster.Select(r => File.ReadAllText(Path.Combine(d, r + ".json"))));
+            return GameData.Load(File.ReadAllText(Path.Combine(d, "universal.json")), Files.Select(r => File.ReadAllText(Path.Combine(d, r + ".json"))));
         }
 
         static Difficulty Diff(char c) { return c == 'e' ? Difficulty.Easy : c == 'n' ? Difficulty.Normal : Difficulty.Hard; }
@@ -48,7 +50,10 @@ namespace ScrapCircuit.Headless
                 if (args[i] == "--mix") mixes = args[i + 1].Split(',');
             }
             var data = LoadData();
+            Roster = data.Paths.Select(x => x.Id).ToArray();
             int n = Roster.Length;
+            int scrap = data.RobotIndex("scrap");
+            if (scrap < 0) throw new InvalidOperationException("scrap robot missing");
             var jobs = new List<(int a, int b, string mix, uint seed)>();
             foreach (var mix in mixes)
                 for (int a = 0; a < n; a++)
@@ -61,13 +66,13 @@ namespace ScrapCircuit.Headless
             Parallel.For(0, jobs.Count, i =>
             {
                 var j = jobs[i];
-                try { results[i] = AutoMatch.Run(data, j.a, j.b, Diff(j.mix[0]), Diff(j.mix[1]), j.seed); }
+                try { results[i] = AutoMatch.Run(data, scrap, scrap, Diff(j.mix[0]), Diff(j.mix[1]), j.seed, build0: new[] { GameData.SpecialCardId(j.a, 1) }, build1: new[] { GameData.SpecialCardId(j.b, 1) }); }
                 catch (Exception ex) { errors[i] = ex.ToString(); }
             });
 
             int crashes = 0, softlocks = 0, infinites = 0, cardTimeouts = 0;
             var problems = new List<string>();
-            var picks = new Dictionary<string, int[]>();
+            var picks = new Dictionary<string, Dictionary<int, int>>();
             foreach (var mix in mixes)
             {
                 var cells = new Cell[n, n];
@@ -89,19 +94,19 @@ namespace ScrapCircuit.Headless
                     for (int p = 0; p < 2; p++)
                     {
                         string robot = Roster[p == 0 ? j.a : j.b];
-                        if (!picks.ContainsKey(robot)) picks[robot] = new int[20];
-                        foreach (int card in r.Picks[p]) picks[robot][card >= 100 ? 15 + (card - 100) : card]++;
+                        if (!picks.ContainsKey(robot)) picks[robot] = new Dictionary<int, int>();
+                        foreach (int card in r.Picks[p]) { picks[robot].TryGetValue(card, out int cnt); picks[robot][card] = cnt + 1; }
                     }
                 }
                 Console.WriteLine();
                 Console.WriteLine("=== " + Name(mix[0]) + " (rows, P1) vs " + Name(mix[1]) + " (columns, P2): P1 win % | avg round s | time-outs | max combo hits/dmg%");
-                Console.Write("".PadRight(9));
+                Console.Write("".PadRight(11));
                 for (int b = 0; b < n; b++) Console.Write(Roster[b].PadRight(22));
                 Console.WriteLine();
                 long allFight = 0; int allRounds = 0, allTimeouts = 0, allWins = 0, allGames = 0;
                 for (int a = 0; a < n; a++)
                 {
-                    Console.Write(Roster[a].PadRight(9));
+                    Console.Write(Roster[a].PadRight(11));
                     for (int b = 0; b < n; b++)
                     {
                         var c = cells[a, b];
@@ -114,7 +119,7 @@ namespace ScrapCircuit.Headless
                 }
                 Console.WriteLine("    overall: P1 wins " + allWins * 100 / Math.Max(1, allGames) + "% of " + allGames + " matches, avg round " + (allFight / 60.0 / Math.Max(1, allRounds)).ToString("0.0") + " s, time-outs " + allTimeouts + "/" + allRounds + " rounds");
                 // per-robot win rate (both sides), mirror matches excluded
-                Console.Write("    win rate by robot: ");
+                Console.Write("    win rate by starting path: ");
                 for (int a = 0; a < n; a++)
                 {
                     int w = 0, g = 0;
@@ -130,13 +135,11 @@ namespace ScrapCircuit.Headless
             }
 
             Console.WriteLine();
-            Console.WriteLine("=== Upgrade picks per robot (15 universal upgrades, then unlocks of Special 2/3/4)");
+            Console.WriteLine("=== Card picks by starting path (the starting signature special is pre-applied, not counted)");
             foreach (var kv in picks)
             {
-                var parts = new List<string>();
-                for (int u = 0; u < 15; u++) if (kv.Value[u] > 0) parts.Add(((Upgrade)u) + ":" + kv.Value[u]);
-                for (int s = 2; s <= 4; s++) parts.Add("Sp" + s + ":" + kv.Value[15 + s]);
-                Console.WriteLine(kv.Key.PadRight(9) + string.Join(" ", parts));
+                var parts = kv.Value.OrderByDescending(x => x.Value).Select(x => data.Card(x.Key).Name + ":" + x.Value);
+                Console.WriteLine(kv.Key.PadRight(11) + string.Join(" ", parts));
             }
 
             Console.WriteLine();

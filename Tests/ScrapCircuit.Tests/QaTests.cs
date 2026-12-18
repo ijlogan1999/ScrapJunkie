@@ -50,7 +50,7 @@ namespace ScrapCircuit.Tests
             for (int p = 0; p < 2; p++)
             {
                 sim.S.F[p].Upgrades = berserker ? AllUpgradeBits : AllUpgradeBits & ~(1u << (int)Upgrade.BerserkerPlating);
-                sim.S.F[p].Unlocks = 0x1E;
+                BuildRules.UnlockAll(sim, p);
                 sim.S.F[p].Meter = 1000;
             }
         }
@@ -106,7 +106,7 @@ namespace ScrapCircuit.Tests
             foreach (bool specialFirst in new[] { false, true })
             {
                 var r = new Rig().Place(0, 3000);
-                r.Sim.S.F[0].Unlocks = 0x1E;
+                BuildRules.UnlockAll(r.Sim, 0);
                 int first = specialFirst ? S : button;
                 if (gap > 0) r.Step(first, 0, gap);
                 r.Step(button | S);
@@ -617,21 +617,11 @@ namespace ScrapCircuit.Tests
                         if (round == 4) { Assert.Equal(Phase.MatchEnd, sim.S.M.Phase); break; }
                         Assert.Equal(Phase.CardPick, sim.S.M.Phase);
                         Assert.Equal(0, sim.S.M.Picker);
-                        Assert.Equal(3, sim.S.M.OfferCount);
-                        var cards = new[] { sim.S.M.Offer0, sim.S.M.Offer1, sim.S.M.Offer2 };
-                        Assert.Equal(3, cards.Distinct().Count());
-                        RobotDef def = data.Robots[robot];
-                        bool locked = Enumerable.Range(2, 3).Any(n => def.HasSpecial(n) && !f.Unlocked(n));
-                        Assert.Equal(locked ? 1 : 0, cards.Count(c => c >= GameSim.UnlockCardBase));
+                        var cards = BuildRules.CheckOffer(sim);
                         foreach (int c in cards)
                         {
-                            if (c >= GameSim.UnlockCardBase)
-                            {
-                                int n = c - GameSim.UnlockCardBase;
-                                Assert.InRange(n, 2, 4); Assert.True(def.HasSpecial(n)); Assert.False(f.Unlocked(n));
-                                int k; seenUnlock.TryGetValue(robot * 10 + n, out k); seenUnlock[robot * 10 + n] = k + 1;
-                            }
-                            else { Assert.InRange(c, 0, (int)Upgrade.Count - 1); Assert.False(f.Has((Upgrade)c)); seenUpgrade[c]++; }
+                            if (GameData.IsSpecialCard(c)) { int k; seenUnlock.TryGetValue(c, out k); seenUnlock[c] = k + 1; }
+                            else seenUpgrade[c]++;
                         }
                         distinctOffers.Add(string.Join(",", cards));
                         offers++;
@@ -645,16 +635,16 @@ namespace ScrapCircuit.Tests
                         Assert.Equal(Phase.Intro, sim.S.M.Phase);
                         f = sim.S.F[0];
                         Assert.Equal(before + 1, f.UpgradeCount);
-                        Assert.Equal(f.UpgradeCount, Fx.PopCount((int)f.Upgrades) + Fx.PopCount(f.Unlocks >> 2));
+                        Assert.Equal(f.UpgradeCount, Fx.PopCount((int)f.Upgrades) + BuildRules.SpecialCount(f) - (data.Robots[robot].SpecialMove[1] >= 0 ? 1 : 0));
+                        Assert.True(f.Path >= 0);
                         Assert.True(f.UpgradeCount <= 4);
                         Assert.Equal(0, sim.S.F[1].UpgradeCount);      // the winner never gets a card
                     }
                     Assert.Equal(4, sim.S.F[0].UpgradeCount);
                 }
             for (int u = 0; u < seenUpgrade.Length; u++) Assert.True(seenUpgrade[u] > 0, "upgrade " + (Upgrade)u + " was never offered in " + offers + " offers");
-            for (int robot = 0; robot < data.Robots.Count; robot++)
-                for (int n = 2; n <= 4; n++)
-                    Assert.True(seenUnlock.ContainsKey(robot * 10 + n), data.Robots[robot].Id + " special " + n + " was never offered");
+            foreach (CardDef c in data.Cards)
+                if (c.IsSpecial) Assert.True(seenUnlock.ContainsKey(c.Id), "special card " + c.Name + " (" + c.Id + ") was never offered");
             Assert.True(distinctOffers.Count > offers / 4, "offers barely vary: " + distinctOffers.Count + " distinct in " + offers);
             // no universal upgrade is starved: each should show up at a broadly similar rate
             Assert.True(seenUpgrade.Max() <= seenUpgrade.Min() * 3, "offer rates are lopsided: " + string.Join(" ", seenUpgrade));

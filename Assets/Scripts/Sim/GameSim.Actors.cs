@@ -220,8 +220,8 @@ namespace ScrapCircuit.Sim
             {
                 int tx = Fx.Clamp(f.X + f.Facing * x, -T.StageHalf + 300, T.StageHalf - 300);
                 if (di >= 0) { S.A[di].Mode = DroneMove; S.A[di].Tx = tx; }
-                else if (f.DroneRebuild > 0 || r.DroneActor < 0) Emit(EventType.Fizzle, p, f.X, f.Y);
-                else SpawnActor(r.DroneActor, p, tx, y, f.Facing);
+                else if (f.DroneRebuild > 0 || (r.DroneActor < 0 && Data.DefaultDrone < 0)) Emit(EventType.Fizzle, p, f.X, f.Y);
+                else SpawnActor(r.DroneActor >= 0 ? r.DroneActor : Data.DefaultDrone, p, tx, y, f.Facing);
                 return;
             }
             if (di < 0) { Emit(EventType.Fizzle, p, f.X, f.Y); return; }

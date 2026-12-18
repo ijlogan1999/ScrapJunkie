@@ -1,0 +1,34 @@
+{
+  "id": "scrap", "name": "SCRAPPER", "role": "Blank slate",
+  "health": 1000, "walkF": 55, "walkB": 42, "jumpVy": 190, "jumpVx": 62, "gravity": 8,
+  "dashFFrames": 16, "dashFSpeed": 140, "dashBFrames": 18, "dashBSpeed": 120, "airDashFrames": 12, "airDashSpeed": 150,
+  "bodyHalf": 380, "standW": 760, "standH": 1900, "crouchW": 800, "crouchH": 1200, "airW": 760, "airH": 1500,
+  "aiRange": 1700, "aiAggro": 650, "aiZone": 0,
+
+  "moves": {
+    "5L": { "name": "Jab", "anim": "jab", "startup": 4, "active": 3, "recovery": 7, "damage": 30, "hitstun": 15, "blockstun": 11, "pushback": 45, "hitbox": [250, 1150, 750, 350] },
+    "5M": { "name": "Straight", "anim": "straight", "startup": 6, "active": 4, "recovery": 12, "damage": 55, "hitstun": 21, "blockstun": 15, "pushback": 65, "hitbox": [250, 1000, 950, 450] },
+    "5H": { "name": "Haymaker", "anim": "heavy_punch", "startup": 10, "active": 4, "recovery": 20, "damage": 85, "hitstun": 26, "blockstun": 18, "pushback": 95, "hitbox": [250, 900, 1100, 600] },
+    "2L": { "name": "Low Jab", "anim": "crouch_jab", "startup": 4, "active": 3, "recovery": 8, "damage": 25, "hitstun": 14, "blockstun": 10, "pushback": 40, "guard": "low", "hitbox": [250, 150, 800, 350] },
+    "2M": { "name": "Shin Kick", "anim": "crouch_kick", "startup": 7, "active": 4, "recovery": 13, "damage": 50, "hitstun": 21, "blockstun": 14, "pushback": 60, "guard": "low", "hitbox": [250, 100, 1050, 400] },
+    "2H": { "name": "Rising Hook", "anim": "crouch_upper", "startup": 9, "active": 5, "recovery": 22, "damage": 80, "hitstun": 26, "blockstun": 17, "pushback": 80, "hitbox": [150, 900, 800, 1400] },
+    "jL": { "name": "Air Jab", "anim": "air_jab", "startup": 4, "active": 8, "recovery": 4, "damage": 30, "hitstun": 14, "blockstun": 10, "pushback": 40, "hitbox": [100, -100, 700, 600] },
+    "jM": { "name": "Air Kick", "anim": "air_kick", "startup": 6, "active": 6, "recovery": 6, "damage": 50, "hitstun": 17, "blockstun": 12, "pushback": 50, "hitbox": [150, -200, 850, 700] },
+    "jH": { "name": "Drop Hammer", "anim": "air_heavy", "startup": 8, "active": 6, "recovery": 8, "damage": 75, "hitstun": 21, "blockstun": 14, "pushback": 60, "hitbox": [150, -300, 950, 800] },
+
+    "throw": { "name": "Shock Toss", "anim": "throw", "startup": 5, "active": 2, "recovery": 22, "damage": 120, "launch": [70, 90],
+               "throw": { "range": 1000, "techable": true, "hitFrame": 20, "recovery": 20 } },
+
+    "super": { "name": "Scrap Storm", "desc": "A rushing flurry of fists. Every path replaces it with its own super.", "anim": "super",
+               "startup": 8, "active": 26, "recovery": 30, "invuln": [1, 12],
+               "damage": 45, "hitstun": 24, "blockstun": 16, "pushback": 15,
+               "hitboxes": [
+                 { "frames": [9, 11],  "box": [200, 800, 1000, 700], "group": 0 },
+                 { "frames": [14, 16], "box": [200, 800, 1000, 700], "group": 1 },
+                 { "frames": [19, 21], "box": [200, 800, 1000, 700], "group": 2 },
+                 { "frames": [24, 26], "box": [200, 800, 1000, 700], "group": 3 },
+                 { "frames": [30, 34], "box": [200, 700, 1100, 900], "group": 4, "damage": 120, "launch": [70, 130] }
+               ],
+               "motion": [ { "frames": [5, 30], "vx": 70 } ] }
+  }
+}

@@ -31,6 +31,9 @@ namespace ScrapCircuit.Tests
                 var robots = new List<string> { File.ReadAllText(Path.Combine(DataDir, "volt.json")) };
                 robots.Add(File.ReadAllText(Path.Combine(testDir, "hivetest.json")));
                 robots.Add(File.ReadAllText(Path.Combine(testDir, "mixtest.json")));
+                // The path kits and the base robot come after the engine-test robots so existing indices stay put.
+                foreach (string kit in new[] { "crusher", "signal", "hive", "bulwark", "glitch", "scrap" })
+                    robots.Add(File.ReadAllText(Path.Combine(DataDir, kit + ".json")));
                 return cached = GameData.Load(File.ReadAllText(Path.Combine(DataDir, "universal.json")), robots);
             }
         }
