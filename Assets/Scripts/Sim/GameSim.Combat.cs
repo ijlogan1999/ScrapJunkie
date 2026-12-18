@@ -180,6 +180,7 @@ namespace ScrapCircuit.Sim
             if (!CanBeHit(vic, !strike)) return HitMiss;
             // The attacker's Power stat scales the hit (an overridden damage, such as an echo, already includes it).
             int baseDmg = dmgOverride >= 0 ? dmgOverride : Fx.Permille(h.Damage, 1000 + a.StPower);
+            if (strike && dmgOverride < 0) baseDmg = Fx.Permille(baseDmg, TierScale(ref a));
             int stop = T.Hitstop[Fx.Clamp(h.Level, 0, T.Hitstop.Length - 1)];
 
             if (v.State == FState.Attack)

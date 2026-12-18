@@ -86,7 +86,7 @@ namespace ScrapCircuit.Sim
             var f = new FighterState
             {
                 Robot = o.Robot, Wins = o.Wins, Meter = o.Meter, Upgrades = o.Upgrades, UpgradeCount = o.UpgradeCount,
-                Sp1 = o.Sp1, Sp2 = o.Sp2, Sp3 = o.Sp3, Sp4 = o.Sp4, SuperP1 = o.SuperP1, PathP1 = o.PathP1,
+                Sp1 = o.Sp1, Sp2 = o.Sp2, Sp3 = o.Sp3, Sp4 = o.Sp4, SuperP1 = o.SuperP1, PathP1 = o.PathP1, SuperLightP1 = o.SuperLightP1, SuperMedP1 = o.SuperMedP1,
                 PartHead = o.PartHead, PartArms = o.PartArms, PartChest = o.PartChest, PartLegs = o.PartLegs,
                 StSpeed = o.StSpeed, StPower = o.StPower, StArmor = o.StArmor, StWeight = o.StWeight, StCharge = o.StCharge,
                 X = x, Facing = x <= 0 ? 1 : -1, Move = -1,
@@ -380,12 +380,8 @@ namespace ScrapCircuit.Sim
             }
             else f.Upgrades |= 1u << card;
             f.SetPart(c.Body, card);
-            // The first part with a path commits the build to it and brings that path's super.
-            if (f.Path < 0 && c.Path >= 0)
-            {
-                f.PathP1 = c.Path + 1;
-                if (Data.Paths[c.Path].Super >= 0) f.SuperP1 = Data.Paths[c.Path].Super + 1;
-            }
+            // The first part with a path decides which type of part is guaranteed in later offers.
+            if (f.Path < 0 && c.Path >= 0) f.PathP1 = c.Path + 1;
             RecomputeStats(p);
         }
 
@@ -414,6 +410,36 @@ namespace ScrapCircuit.Sim
             f.StSpeed = Fx.Clamp(sp, -Stat.Limit, Stat.Limit); f.StPower = Fx.Clamp(pw, -Stat.Limit, Stat.Limit);
             f.StArmor = Fx.Clamp(ar, -Stat.Limit, Stat.Limit); f.StWeight = Fx.Clamp(wt, -Stat.Limit, Stat.Limit);
             f.StCharge = Fx.Clamp(ch, -Stat.Limit, Stat.Limit);
+            // Supers follow the parts: torso = heavy, arms = light, legs = medium, each from that part's type.
+            f.SuperP1 = PartSuper(f.Part(BodySlot.Chest)) + 1;
+            f.SuperLightP1 = PartSuper(f.Part(BodySlot.Arms)) + 1;
+            f.SuperMedP1 = PartSuper(f.Part(BodySlot.Legs)) + 1;
+        }
+
+        int PartSuper(int card)
+        {
+            CardDef c = Data.Card(card);
+            return c != null && c.Path >= 0 && c.Path < Data.Paths.Count ? Data.Paths[c.Path].Super : -1;
+        }
+
+        /// <summary>Meter a super of this tier costs.</summary>
+        public int SuperCost(int tier, MoveDef m)
+        {
+            return tier == SuperTier.Light ? T.SuperLightCost : tier == SuperTier.Medium ? T.SuperMedCost : m.MeterCost;
+        }
+
+        /// <summary>Damage of a super of this tier, as permille of the full super.</summary>
+        public int SuperDamageScale(int tier)
+        {
+            return tier == SuperTier.Light ? T.SuperLightDamage : tier == SuperTier.Medium ? T.SuperMedDamage : 1000;
+        }
+
+        /// <summary>Damage scale for hits of the move a fighter is performing (1000 unless it is a light or medium super).</summary>
+        int TierScale(ref FighterState f)
+        {
+            if (f.SuperTier == SuperTier.Heavy || f.State != FState.Attack && f.State != FState.Throwing) return 1000;
+            if (f.Move < 0 || Data.Moves[f.Move].Kind != MoveKind.Super) return 1000;
+            return SuperDamageScale(f.SuperTier);
         }
 
         /// <summary>A movement speed after the fighter's Speed stat.</summary>
@@ -433,12 +459,10 @@ namespace ScrapCircuit.Sim
             return c.IsSpecial ? S.F[p].SlotOfMove(c.Move) != 0 : S.F[p].Has(c.Upgrade);
         }
 
-        /// <summary>Training/debug: set or clear (-1) the build's path and its super.</summary>
+        /// <summary>Training/debug: set or clear (-1) the part type that is guaranteed in the build's offers.</summary>
         public void SetPath(int p, int path)
         {
-            ref FighterState f = ref S.F[p];
-            f.PathP1 = path + 1;
-            f.SuperP1 = path >= 0 && path < Data.Paths.Count && Data.Paths[path].Super >= 0 ? Data.Paths[path].Super + 1 : 0;
+            S.F[p].PathP1 = path + 1;
         }
 
         /// <summary>The move a fighter's special slot n (1..4) performs on the ground or in the air, or -1.</summary>
@@ -450,11 +474,16 @@ namespace ScrapCircuit.Sim
             return air ? m.AirVersion : (m.GroundOk ? idx : -1);
         }
 
-        /// <summary>The fighter's super: the path's once a path is chosen, otherwise the robot's own.</summary>
-        public int SuperFor(int p, bool air)
+        /// <summary>The fighter's heavy super (L+M+H): its torso's, or the robot's own basic super with a stock torso.</summary>
+        public int SuperFor(int p, bool air) { return SuperFor(p, SuperTier.Heavy, air); }
+
+        /// <summary>The super of a tier (SuperTier), or -1. Light comes from the arms, medium from the legs.</summary>
+        public int SuperFor(int p, int tier, bool air)
         {
             ref FighterState f = ref S.F[p];
-            if (f.SuperP1 > 0) { MoveDef m = Data.Moves[f.SuperP1 - 1]; return air ? m.AirVersion : (m.GroundOk ? f.SuperP1 - 1 : -1); }
+            int v = tier == SuperTier.Light ? f.SuperLightP1 : tier == SuperTier.Medium ? f.SuperMedP1 : f.SuperP1;
+            if (v > 0) { MoveDef m = Data.Moves[v - 1]; return air ? m.AirVersion : (m.GroundOk ? v - 1 : -1); }
+            if (tier != SuperTier.Heavy) return -1;
             var r = Data.Robots[f.Robot];
             return air ? r.AirSlots[(int)Slot.Super] : r.Slots[(int)Slot.Super];
         }

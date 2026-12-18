@@ -525,6 +525,18 @@ namespace ScrapCircuit.Sim
                 if (sup >= 0 && cur.CancelSuper && cur.Kind != MoveKind.Super && !tab.Moves[sup].Throw && (cur.Level >= 1 || Roll(40))
                     && (tab.Moves[sup].Proj || tab.Moves[sup].Reach >= pushed))
                 { Press(Chord(Slot.Super)); return Pop(); }
+                // No full super to spend: end the combo with the medium (legs) or light (arms) super instead.
+                if (sup < 0 && cur.CancelSuper && cur.Kind != MoveKind.Super && cur.Level >= 1 && Roll(60))
+                {
+                    for (int tier = SuperTier.Medium; tier >= SuperTier.Light; tier--)
+                    {
+                        int idx = sim.SuperFor(P, tier, false);
+                        if (idx < 0 || me.Meter < sim.SuperCost(tier, data.Moves[idx]) || tab.Moves[idx].Throw) continue;
+                        if (!(tab.Moves[idx].Proj || tab.Moves[idx].Reach >= pushed)) continue;
+                        Press(tier == SuperTier.Medium ? Btn.L | Btn.M | Btn.H | Btn.S : Btn.L | Btn.H | Btn.S);
+                        return Pop();
+                    }
+                }
             }
             if (cur.Kind == MoveKind.Normal && me.Y == 0)
             {

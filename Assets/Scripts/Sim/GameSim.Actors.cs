@@ -47,6 +47,12 @@ namespace ScrapCircuit.Sim
                 Y = grounded ? 0 : d.Kind == ActorKind.Drone ? d.HoverY : y,
                 Vx = d.Vx * facing, Vy = d.Vy, HitsLeft = d.Hits, Hp = d.Hp, Damage = -1
             };
+            // Projectiles and beams fired by a light or medium super carry that tier's reduced damage.
+            if (d.HasHit && owner >= 0 && owner < 2)
+            {
+                int tier = TierScale(ref S.F[owner]);
+                if (tier != 1000) a.Damage = Fx.Max(1, Fx.Permille(Fx.Permille(d.Hit.Damage, tier), 1000 + S.F[owner].StPower));
+            }
             if (d.AimAtTarget)
             {
                 ref FighterState o = ref S.F[1 - owner];

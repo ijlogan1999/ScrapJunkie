@@ -28,6 +28,11 @@ namespace ScrapCircuit.Sim
         /// <summary>Special slots 1..4 (S, L+S, M+S, H+S), the build's super and its path. Each is stored +1 so that
         /// 0 means "none" (an empty slot, the robot's own super, no path yet).</summary>
         public int Sp1, Sp2, Sp3, Sp4, SuperP1, PathP1;
+        /// <summary>Light and medium supers (move index + 1, 0 = none). SuperP1 is the heavy super, 0 = the robot's
+        /// own basic super. The torso grants the heavy, the arms the light and the legs the medium super.</summary>
+        public int SuperLightP1, SuperMedP1;
+        /// <summary>Tier of the super being performed (SuperTier): decides its meter cost and damage.</summary>
+        public int SuperTier;
         /// <summary>The body part installed in each body slot (card id + 1, 0 = stock part).</summary>
         public int PartHead, PartArms, PartChest, PartLegs;
         /// <summary>Stat totals of the installed parts, as permille offsets from stock (see Stat).</summary>

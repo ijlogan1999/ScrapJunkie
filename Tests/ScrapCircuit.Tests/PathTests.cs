@@ -73,24 +73,130 @@ namespace ScrapCircuit.Tests
         }
 
         [Fact]
-        public void FirstCardSetsThePathAndItsSuper()
+        public void FirstPartSetsTheGuaranteedTypeAndLaterPartsDoNotChangeIt()
         {
             for (int path = 0; path < 6; path++)
             {
                 var r = new Rig("scrap", "scrap");
-                CardDef sig = D.Card(GameData.SpecialCardId(path, 1));
-                r.Sim.SetCard(0, sig.Id, true);
+                CardDef core = D.Card(D.CoreCard(path));
+                r.Sim.SetCard(0, core.Id, true);
                 Assert.Equal(path, r.P1.Path);
-                Assert.Equal(D.Paths[path].Super, r.Sim.SuperFor(0, false));
-                Assert.Equal(sig.Move, r.P1.SpMove(1));
-                Assert.Equal(sig.Id, r.P1.Part(sig.Body));
-                // A later part from another path does not change the path.
-                CardDef other = D.Card(OtherSlotSpecial(path, sig.Body));
+                Assert.Equal(core.Move, r.P1.SpMove(1));
+                Assert.Equal(core.Id, r.P1.Part(BodySlot.Chest));
+                CardDef other = D.Card(OtherSlotSpecial(path, BodySlot.Chest));
                 r.Sim.SetCard(0, other.Id, true);
                 Assert.Equal(path, r.P1.Path);
                 Assert.Equal(other.Move, r.P1.SpMove(2));
-                Assert.Equal(D.Paths[path].Super, r.Sim.SuperFor(0, false));
             }
+        }
+
+        static CardDef PartOf(int path, int body) { return D.Cards.First(c => c.IsSpecial && c.Path == path && c.Body == body); }
+
+        [Fact]
+        public void SupersComeFromTorsoArmsAndLegs()
+        {
+            var r = new Rig("scrap", "scrap");
+            int basic = r.Sim.SuperFor(0, SuperTier.Heavy, false);
+            Assert.Equal("Scrap Storm", D.Moves[basic].Name);
+            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Light, false));
+            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Medium, false));
+
+            int grappler = D.PathIndex("grappler"), striker = D.PathIndex("striker"), trickster = D.PathIndex("trickster"), tank = D.PathIndex("tank");
+            // A head brings no super.
+            r.Sim.SetCard(0, PartOf(tank, BodySlot.Head).Id, true);
+            Assert.Equal(basic, r.Sim.SuperFor(0, SuperTier.Heavy, false));
+            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Light, false));
+            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Medium, false));
+            // Torso = heavy, arms = light, legs = medium, each from that part's own type.
+            r.Sim.SetCard(0, PartOf(grappler, BodySlot.Chest).Id, true);
+            Assert.Equal(D.Paths[grappler].Super, r.Sim.SuperFor(0, SuperTier.Heavy, false));
+            r.Sim.SetCard(0, PartOf(striker, BodySlot.Arms).Id, true);
+            Assert.Equal(D.Paths[striker].Super, r.Sim.SuperFor(0, SuperTier.Light, false));
+            r.Sim.SetCard(0, PartOf(trickster, BodySlot.Legs).Id, true);
+            Assert.Equal(D.Paths[trickster].Super, r.Sim.SuperFor(0, SuperTier.Medium, false));
+            Assert.Equal(D.Paths[grappler].Super, r.Sim.SuperFor(0, SuperTier.Heavy, false));
+            // An upgrade part counts too, and removing a part takes its super away.
+            CardDef armsUpgrade = D.Cards.First(c => !c.IsSpecial && c.Body == BodySlot.Arms && c.Path != striker);
+            r.Sim.SetCard(0, armsUpgrade.Id, true);
+            Assert.Equal(D.Paths[armsUpgrade.Path].Super, r.Sim.SuperFor(0, SuperTier.Light, false));
+            r.Sim.SetCard(0, armsUpgrade.Id, false);
+            Assert.Equal(-1, r.Sim.SuperFor(0, SuperTier.Light, false));
+            r.Sim.SetCard(0, PartOf(grappler, BodySlot.Chest).Id, false);
+            Assert.Equal(basic, r.Sim.SuperFor(0, SuperTier.Heavy, false));
+        }
+
+        [Fact]
+        public void SuperInputsAndMeterCosts()
+        {
+            int striker = D.PathIndex("striker");
+            int sup = D.Paths[striker].Super;
+            int light = Rig.L | Rig.H | Rig.S, medium = Rig.L | Rig.M | Rig.H | Rig.S, heavy = Rig.L | Rig.M | Rig.H;
+            var T = D.T;
+
+            var r = new Rig("scrap", "scrap");
+            r.Place(-2500, 2500);
+            r.Sim.SetCard(0, PartOf(striker, BodySlot.Arms).Id, true);
+            r.Sim.SetCard(0, PartOf(striker, BodySlot.Legs).Id, true);
+            // Not enough meter: no super.
+            r.Sim.SetMeter(0, T.SuperLightCost - 1);
+            r.Step(light); r.Step(0, 0, 4);
+            Assert.NotEqual(sup, r.P1.Move);
+            Assert.True(r.Until(() => r.P1.Move < 0 && r.P1.State == FState.Idle, 200));
+            // Light super from the arms.
+            r.Sim.SetMeter(0, T.SuperLightCost + 50);
+            r.Step(light);
+            Assert.True(r.Until(() => r.P1.Move == sup, 12));
+            Assert.Equal(SuperTier.Light, r.P1.SuperTier);
+            Assert.InRange(r.P1.Meter, 0, 50 + 60);
+            Assert.True(r.Until(() => r.P1.Move < 0 && r.P1.State == FState.Idle, 600));
+            // Medium super from the legs.
+            r.Sim.SetMeter(0, T.SuperMedCost);
+            r.Step(medium);
+            Assert.True(r.Until(() => r.P1.Move == sup, 12));
+            Assert.Equal(SuperTier.Medium, r.P1.SuperTier);
+            Assert.True(r.Until(() => r.P1.Move < 0 && r.P1.State == FState.Idle, 600));
+            // Heavy super is still the basic one: the torso is stock.
+            r.Sim.SetMeter(0, T.MeterMax);
+            r.Step(heavy);
+            Assert.True(r.Until(() => r.P1.Move == r.Sim.SuperFor(0, false), 12));
+            Assert.Equal(SuperTier.Heavy, r.P1.SuperTier);
+            Assert.Equal("Scrap Storm", D.Moves[r.P1.Move].Name);
+
+            // A stock robot has no light or medium super at all.
+            var b = new Rig("scrap", "scrap");
+            b.Place(-2500, 2500);
+            b.Sim.SetMeter(0, T.MeterMax);
+            b.Step(light); b.Step(0, 0, 6);
+            Assert.True(b.P1.Move < 0 || D.Moves[b.P1.Move].Kind != MoveKind.Super);
+        }
+
+        static int SuperDamage(int path, int body, int chord, int dist)
+        {
+            var r = new Rig("scrap", "scrap");
+            r.Place(-dist / 2, dist / 2);
+            r.Sim.SetCard(0, PartOf(path, body).Id, true);
+            r.Sim.SetMeter(0, D.T.MeterMax);
+            int hp = r.P2.Health;
+            r.Step(chord);
+            r.Step(0, 0, 420);
+            return hp - r.P2.Health;
+        }
+
+        [Fact]
+        public void LightAndMediumSupersHitForLessThanTheHeavyOne()
+        {
+            int light = Rig.L | Rig.H | Rig.S, medium = Rig.L | Rig.M | Rig.H | Rig.S, heavy = Rig.L | Rig.M | Rig.H;
+            int compared = 0;
+            for (int path = 0; path < 6; path++)
+            {
+                int h = SuperDamage(path, BodySlot.Chest, heavy, 700);
+                if (h <= 0) continue;                // this super does not connect from a standing start at this range
+                int m = SuperDamage(path, BodySlot.Legs, medium, 700), l = SuperDamage(path, BodySlot.Arms, light, 700);
+                Assert.True(l > 0 && m > 0, D.Paths[path].Id + ": light " + l + " medium " + m);
+                Assert.True(l < m && m < h, D.Paths[path].Id + ": expected light < medium < heavy, got " + l + " " + m + " " + h);
+                compared++;
+            }
+            Assert.True(compared >= 3, "only " + compared + " supers could be compared");
         }
 
         [Fact]
@@ -359,8 +465,10 @@ namespace ScrapCircuit.Tests
         {
             var r = new Rig("scrap", "scrap", training: false, roundsToWin: 9);
             r.SkipIntro();
-            r.Sim.SetCard(0, GameData.SpecialCardId(2, 1), true);
-            int sp = r.P1.SpMove(1), sup = r.Sim.SuperFor(0, false);
+            r.Sim.SetCard(0, D.CoreCard(2), true);
+            r.Sim.SetCard(0, PartOf(1, BodySlot.Arms).Id, true);
+            int sp = r.P1.SpMove(1), sup = r.Sim.SuperFor(0, false), lightSup = r.Sim.SuperFor(0, SuperTier.Light, false);
+            Assert.Equal(D.Paths[2].Super, sup); Assert.Equal(D.Paths[1].Super, lightSup);
             KillP2(r);
             Assert.True(r.Until(() => r.St.M.Phase == Phase.CardPick, 600));
             PickCard(r, 0);
@@ -368,6 +476,7 @@ namespace ScrapCircuit.Tests
             Assert.Equal(sp, r.P1.SpMove(1));
             Assert.Equal(2, r.P1.Path);
             Assert.Equal(sup, r.Sim.SuperFor(0, false));
+            Assert.Equal(lightSup, r.Sim.SuperFor(0, SuperTier.Light, false));
         }
 
         [Fact]

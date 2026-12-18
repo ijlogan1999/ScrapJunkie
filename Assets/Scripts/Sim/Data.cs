@@ -136,6 +136,12 @@ namespace ScrapCircuit.Sim
         public const int Limit = 400;
     }
 
+    /// <summary>Super tiers. Heavy is the full-meter super; light and medium cost less and hit for less.</summary>
+    public static class SuperTier
+    {
+        public const int Heavy = 0, Light = 1, Medium = 2;
+    }
+
     /// <summary>An upgrade path (archetype). Its kit is a robot data file whose specials and super the path grants.</summary>
     public sealed class PathDef
     {
@@ -193,6 +199,8 @@ namespace ScrapCircuit.Sim
         public int KnockdownFrames = 30, GetupFrames = 12, ThrowProtect = 6;
         public int TechWindow = 7, TechBuffer = 8, TechRecover = 20, TechPush = 60;
         public int ParryMeter = 150, ParryRecover = 4, ParryStun = 26, ParryHitstop = 10;
+        /// <summary>Meter cost and damage (permille of the full super) of the light and medium supers.</summary>
+        public int SuperLightCost = 400, SuperLightDamage = 450, SuperMedCost = 700, SuperMedDamage = 700;
         public int MeterMax = 1000, MeterHitAtk = 900, MeterBlockAtk = 300, MeterHitVic = 600;
         public int RoundSeconds = 99, RoundsToWin = 5, MaxUpgrades = 4;
         public int IntroFrames = 90, KoFrames = 150, KoSlowFrames = 60, RoundEndFrames = 90, CardFrames = 900, CardGrace = 20;
