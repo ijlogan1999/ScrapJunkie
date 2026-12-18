@@ -197,11 +197,16 @@ Every card is a body part. `CardDef.Body` is its body slot (`BodySlot`: head, ar
   different paths (`GameData.CoreCard`). Only the torso changes. The core's path is the one guaranteed in later
   offers and supplies the super. Because the chest is always taken first, no upgrade may use the chest slot.
 - CPU style hints come from the path's kit only once the build owns that kit's first special.
-- Supers (owner's request, same day): the robot starts with its basic super on L+M+H. The torso part replaces
-  it with its type's super (heavy). The arms part grants the light super (L+H+S), the legs part the medium super
-  (all four buttons); heads grant none. Light and medium are the same move as that type's super at lower cost and
-  damage (`Tuning.SuperLightCost/Damage`, `SuperMedCost/Damage`). `FighterState.SuperP1/SuperLightP1/SuperMedP1`
-  are derived from the parts in `RecomputeStats`; `SuperTier` is the tier of the super being performed.
+- Super (owner's request, same day; replaces an earlier light/medium/heavy split): ONE super on L+M+H built
+  from three segments. The torso part supplies the start, the arms part the middle, the legs part the end; a stock
+  slot uses the robot's own segment (`super`, `super_mid`, `super_end` in `scrap.json`). A kit's segments are its
+  `seg_start`, `seg_mid`, `seg_end` moves (`PathDef.Super/SuperMid/SuperEnd`). Heads supply none.
+  `GameSim.SuperSegment(p, seg)` resolves them; `FighterState.SuperSeg` is the segment being performed.
+  Chaining (`TryChainSuper`): `Tuning.SuperLinkFrames` after a segment's last active frame, if the opponent is in
+  hit-stun or block-stun, the next segment starts. After a clean hit the attacker is placed `SuperTrackDist` in
+  front of the opponent and a grounded opponent's hit-stun is topped up, so any mix of segments links. A whiffed
+  segment ends the chain. Only the start costs meter and freezes the screen. Each segment's `name` is one word;
+  the UI joins the three ("JUNKYARD THUNDER RUSH").
 - Where stats apply: Speed scales walk, dash, air dash and jump drift (`Spd`). Power scales damage dealt
   (`ApplyHit`, throws). Armor scales damage taken (`ScaleDamage`). Weight scales pushback and launch distance
   taken, not launch height. Charge scales meter gain (`AddMeter`).

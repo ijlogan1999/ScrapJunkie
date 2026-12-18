@@ -50,9 +50,7 @@ saved in Unity's `Application.persistentDataPath`.
 | L+M | Grab. L+M also techs (escapes) a grab |
 | M+H | Dash (hold back for a back dash). Double-tapping a direction also dashes |
 | L+H | Parry |
-| L+M+H | Super (needs a full meter). The basic super until you pick a torso, then that torso's heavy super |
-| L+H+S | Light super, granted by your arms (40% meter, 45% damage) |
-| L+M+H+S | Medium super, granted by your legs (70% meter, 70% damage) |
+| L+M+H | Super (needs a full meter). One chain of three segments: your torso supplies the start, your arms the middle, your legs the end. Stock parts use the basic segments |
 
 ### Upgrade move inputs
 

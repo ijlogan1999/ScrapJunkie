@@ -276,8 +276,7 @@ namespace ScrapCircuit.Game
                 case SimEventType.SuperFlash:
                 {
                     MoveDef mv = e.A >= 0 && e.A < sim.Data.Moves.Count ? sim.Data.Moves[e.A] : null;
-                    SuperPanel((sim.S.F[p].SuperTier == SuperTier.Light ? "LIGHT " : sim.S.F[p].SuperTier == SuperTier.Medium ? "MEDIUM " : "")
-                        + (mv != null && !string.IsNullOrEmpty(mv.Name) ? mv.Name : "SUPER"), RobotLook.FighterColor(sim, p),
+                    SuperPanel(UiKit.SuperName(sim, p), RobotLook.FighterColor(sim, p),
                         Mathf.Max(0.5f, sim.S.M.SuperFreeze / 60f + 0.2f));
                     ScreenFlash(0.7f); SpeedLines(1f);
                     break;
@@ -395,17 +394,10 @@ namespace ScrapCircuit.Game
             s.Meter.fillAmount = meter;
             bool full = meter >= 1f;
             s.Meter.color = full ? Color.Lerp(UiKit.Yellow, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : UiKit.Cyan;
-            // Which supers the meter can pay for right now (rebuilt only when that changes).
-            int ready = (full ? 1 : 0)
-                | (f.SuperLightP1 > 0 && f.Meter >= sim.T.SuperLightCost ? 2 : 0)
-                | (f.SuperMedP1 > 0 && f.Meter >= sim.T.SuperMedCost ? 4 : 0);
-            if (ready != s.ShownReady)
+            if ((full ? 1 : 0) != s.ShownReady)
             {
-                s.ShownReady = ready;
-                s.MeterText.text = ready == 0 ? "" : ((ready & 1) != 0 ? "SUPER L+M+H" : "")
-                    + ((ready & 4) != 0 ? ((ready & 1) != 0 ? "   " : "") + "MED L+M+H+S" : "")
-                    + ((ready & 2) != 0 ? ((ready & 5) != 0 ? "   " : "") + "LIGHT L+H+S" : "");
-                s.MeterText.fontSize = (ready & (ready - 1)) != 0 ? 20 : 30;
+                s.ShownReady = full ? 1 : 0;
+                s.MeterText.text = full ? "SUPER READY  L+M+H" : "";
             }
 
             int buildKey = f.Sp1 + f.Sp2 * 257 + f.Sp3 * 66049 + f.Sp4 * 16974593 + f.PathP1 * 7
@@ -528,11 +520,12 @@ namespace ScrapCircuit.Game
                 UiKit.CardIcon(top.transform, data, id, Center, new Vector2(0f, 10f), 190f);
                 UiKit.Label("Cat", card, TopCenter, TopCenter, new Vector2(0f, -22f), new Vector2(400f, 40f),
                     pathName + " " + RobotLook.BodyNames[Mathf.Clamp(def != null ? def.Body : 0, 0, 3)], 32, Color.white);
-                // Torso, arms and legs also bring a super of their type.
-                MoveDef partSuper = def != null && def.Body != BodySlot.Head ? UiKit.PathSuper(data, def.Path) : null;
+                // Torso, arms and legs each replace one segment of the super.
+                int superSeg = def != null ? UiKit.SuperSegmentOfBody(def.Body) : -1;
+                MoveDef partSuper = superSeg >= 0 ? UiKit.PathSuperSegment(data, def.Path, superSeg) : null;
                 if (partSuper != null)
                     UiKit.Label("Super", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 140f), new Vector2(430f, 34f),
-                        (def.Body == BodySlot.Chest ? "HEAVY SUPER: " : def.Body == BodySlot.Arms ? "LIGHT SUPER: " : "MEDIUM SUPER: ") + partSuper.Name.ToUpperInvariant(),
+                        (superSeg == 0 ? "SUPER START: " : superSeg == 1 ? "SUPER MIDDLE: " : "SUPER END: ") + partSuper.Name.ToUpperInvariant(),
                         22, UiKit.Magenta, TextAnchor.MiddleCenter, false);
                 if (def != null)
                     UiKit.Label("Stats", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 104f), new Vector2(430f, 40f), RobotLook.StatLine(def.Stats), 24, UiKit.Ink, TextAnchor.MiddleCenter, false);

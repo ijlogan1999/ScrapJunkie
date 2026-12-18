@@ -548,8 +548,9 @@ namespace ScrapCircuit.Game
                 sb.Append(core ? "<color=#33F2FF>" : "<color=#c8c8dc>").Append(core ? "CORE" : RobotLook.BodyNames[c.Body]).Append(":  ").Append(c.Name);
                 sb.Append("</color>\n");
             }
-            MoveDef sup = UiKit.PathSuper(data, p);
-            if (sup != null) sb.Append("<color=#FF40BF>Super: ").Append(sup.Name).Append("\n(torso heavy, arms light, legs medium)</color>\n");
+            MoveDef s0 = UiKit.PathSuperSegment(data, p, 0), s1 = UiKit.PathSuperSegment(data, p, 1), s2 = UiKit.PathSuperSegment(data, p, 2);
+            if (s0 != null && s1 != null && s2 != null)
+                sb.Append("<color=#FF40BF>Super: ").Append(s0.Name).Append(" (torso), ").Append(s1.Name).Append(" (arms), ").Append(s2.Name).Append(" (legs)</color>\n");
             bool any = false;
             for (int i = 0; i < data.Cards.Count; i++)
             {
@@ -795,9 +796,7 @@ namespace ScrapCircuit.Game
             left.Append("L+M   Grab (L+M also escapes a grab)\n");
             left.Append("M+H   Dash (hold back for a back dash)\n");
             left.Append("L+H   Parry\n");
-            left.Append("L+M+H   Super (full meter)\n");
-            left.Append("L+H+S   Light super, from your arms (40% meter)\n");
-            left.Append("L+M+H+S   Medium super, from your legs (70% meter)\n\n");
+            left.Append("L+M+H   Super (full meter): three segments in a row.\n        Torso = start, arms = middle, legs = end\n\n");
             left.Append("<color=#FFD61A>DEFAULT KEYS</color>\n");
             left.Append("P1: W A S D + U I O J      P2: arrows + numpad 4 5 6 1\n");
             left.Append("Gamepad: d-pad or stick + X Y RB A (L M H S)\n");
@@ -818,10 +817,16 @@ namespace ScrapCircuit.Game
                 }
                 if (!any) right.Append("<color=#b8b8d0>Lose a round to pick your first special.</color>\n");
                 int sup = sim.SuperFor(player, false);
-                if (sup >= 0) right.Append("L+M+H   ").Append(App.Data.Moves[sup].Name).Append(sim.S.F[player].SuperP1 > 0 ? "  (heavy super, torso)" : "  (basic super)").Append('\n');
-                int lightSup = sim.SuperFor(player, SuperTier.Light, false), medSup = sim.SuperFor(player, SuperTier.Medium, false);
-                if (lightSup >= 0) right.Append("L+H+S   ").Append(App.Data.Moves[lightSup].Name).Append("  (light super, arms)\n");
-                if (medSup >= 0) right.Append("L+M+H+S   ").Append(App.Data.Moves[medSup].Name).Append("  (medium super, legs)\n");
+                if (sup >= 0)
+                {
+                    right.Append("L+M+H   ").Append(UiKit.SuperName(sim, player)).Append('\n');
+                    string[] from = { "torso", "arms", "legs" };
+                    for (int seg = 0; seg < 3; seg++)
+                    {
+                        int si = sim.SuperSegment(player, seg);
+                        if (si >= 0) right.Append("<color=#b8b8d0>      ").Append(App.Data.Moves[si].Name).Append(" (").Append(from[seg]).Append("): ").Append(App.Data.Moves[si].Desc).Append("</color>\n");
+                    }
+                }
                 right.Append('\n');
             }
             right.Append("<color=#FFD61A>UPGRADE MOVES</color>\n");

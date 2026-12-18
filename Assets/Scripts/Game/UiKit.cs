@@ -232,6 +232,31 @@ namespace ScrapCircuit.Game
             return c != null && c.Move >= 0 ? data.Moves[c.Move] : null;
         }
 
+        /// <summary>The super segment a type grants: 0 start (torso), 1 middle (arms), 2 end (legs).</summary>
+        public static MoveDef PathSuperSegment(GameData data, int path, int seg)
+        {
+            if (path < 0 || path >= data.Paths.Count) return null;
+            int i = seg == 0 ? data.Paths[path].Super : seg == 1 ? data.Paths[path].SuperMid : data.Paths[path].SuperEnd;
+            return i >= 0 ? data.Moves[i] : null;
+        }
+
+        /// <summary>Which super segment a body slot supplies, or -1 for the head.</summary>
+        public static int SuperSegmentOfBody(int body) { return body == BodySlot.Chest ? 0 : body == BodySlot.Arms ? 1 : body == BodySlot.Legs ? 2 : -1; }
+
+        /// <summary>The name of a fighter's whole super: its start, middle and end words in order ("JUNKYARD THUNDER RUSH").</summary>
+        public static string SuperName(GameSim sim, int player)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int seg = 0; seg < 3; seg++)
+            {
+                int i = sim.SuperSegment(player, seg);
+                if (i < 0) continue;
+                if (sb.Length > 0) sb.Append(' ');
+                sb.Append(sim.Data.Moves[i].Name);
+            }
+            return sb.Length > 0 ? sb.ToString() : "SUPER";
+        }
+
         public static MoveDef PathSuper(GameData data, int path)
         {
             if (path < 0 || path >= data.Paths.Count || data.Paths[path].Super < 0) return null;
