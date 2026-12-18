@@ -197,6 +197,11 @@ Every card is a body part. `CardDef.Body` is its body slot (`BodySlot`: head, ar
   different paths (`GameData.CoreCard`). Only the torso changes. The core's path is the one guaranteed in later
   offers and supplies the super. Because the chest is always taken first, no upgrade may use the chest slot.
 - CPU style hints come from the path's kit only once the build owns that kit's first special.
+- Supers (owner's request, same day): the robot starts with its basic super on L+M+H. The torso part replaces
+  it with its type's super (heavy). The arms part grants the light super (L+H+S), the legs part the medium super
+  (all four buttons); heads grant none. Light and medium are the same move as that type's super at lower cost and
+  damage (`Tuning.SuperLightCost/Damage`, `SuperMedCost/Damage`). `FighterState.SuperP1/SuperLightP1/SuperMedP1`
+  are derived from the parts in `RecomputeStats`; `SuperTier` is the tier of the super being performed.
 - Where stats apply: Speed scales walk, dash, air dash and jump drift (`Spd`). Power scales damage dealt
   (`ApplyHit`, throws). Armor scales damage taken (`ScaleDamage`). Weight scales pushback and launch distance
   taken, not launch height. Charge scales meter gain (`AddMeter`).

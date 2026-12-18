@@ -16,6 +16,9 @@ Resume any session with: "continue from PROGRESS.md".
   parts. See docs/SIM_NOTES.md "Body parts and stats". 267 tests pass, headless quick run clean.
 - FIRST PICK IS A CORE (owner's clarification, 2026-12-18): the first offer is three chest parts; only
   the torso changes. 268 tests pass, headless quick run clean.
+- SUPERS FOLLOW PARTS (owner's request, 2026-12-18): torso = heavy super, arms = light (L+H+S), legs =
+  medium (L+M+H+S). 271 tests pass. The headless "suspect combo" rule now ignores long low-damage
+  multi-hit supers (was: more than 25 hits; now: more than 40 hits, or more than 25 hits and 45% damage).
 - Unity layer (Assets/Scripts/Game, Editor): project shell with first-open setup and Build All, input with
   rebinding, toon shader, robot views with procedural animation and chassis swap on path choice, actors,
   VFX, audio, HUD with card picker, two stages, all menus (title, main, mode, robot bay, stage select,
@@ -32,6 +35,8 @@ Resume any session with: "continue from PROGRESS.md".
   puppeteer and tank starts (one seed only; run the full headless set before tuning).
 - Part names: parts are still named after their move ("Thunder Upper"); proper part names and icons
   per part would read better. Stat numbers in `universal.json` `paths[].stats` are first guesses.
+- Light and medium supers are the type's one super at reduced cost and damage. Distinct light/medium
+  super moves per type (18 in total) would be new content. Inputs L+H+S and L+M+H+S are a first choice.
 - A dedicated SCRAPPER base model (it currently reuses the Volt model in bare-metal colors), and a
   nicer chassis-swap effect than the white flash.
 - Milestone 7 polish: bespoke animation clips from docs/ANIM_LIST.md (currently keyword fallbacks to a

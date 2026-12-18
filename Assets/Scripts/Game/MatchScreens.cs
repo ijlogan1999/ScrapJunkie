@@ -249,9 +249,9 @@ namespace ScrapCircuit.Game
             Header((player == 0 ? "PLAYER 1" : "DUMMY") + " BUILD", player == 0 ? UiKit.Red : UiKit.Blue);
             list.Accent = UiKit.Magenta;
             int paths = data.Paths.Count;
-            MenuEntry pathItem = list.Add("CORE TYPE (SUPER)", null, () => t.Path(player) < 0 ? "NONE" : UiKit.PathName(data, t.Path(player)),
+            MenuEntry pathItem = list.Add("CORE TYPE", null, () => t.Path(player) < 0 ? "NONE" : UiKit.PathName(data, t.Path(player)),
                 d => t.SetPath(player, (t.Path(player) + 1 + (d < 0 ? -1 : 1) + paths + 1) % (paths + 1) - 1));
-            pathItem.Hint = "The path decides the super and which parts are guaranteed in offers. In a match your first part sets it.";
+            pathItem.Hint = "Which type of part is guaranteed in offers. In a match your core sets it. Supers come from the torso, arms and legs.";
             MenuEntry clear = list.Add("CLEAR BUILD", () => t.ClearBuild(player));
             clear.Hint = "Back to a stock SCRAPPER: no parts, no path.";
             for (int p = 0; p < paths; p++)

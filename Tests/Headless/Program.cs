@@ -84,7 +84,8 @@ namespace ScrapCircuit.Headless
                     if (errors[i] != null) { crashes++; problems.Add("CRASH " + tag + ": " + errors[i].Split('\n')[0]); continue; }
                     var r = results[i];
                     if (r.SoftLock != null) { softlocks++; problems.Add("SOFTLOCK " + tag + ": " + r.SoftLock); }
-                    if (r.MaxComboPermille > 600 || r.MaxComboHits > 25)
+                    // Many-hit supers (drone swarms) reach high hit counts for modest damage; only long AND damaging combos are suspect.
+                    if (r.MaxComboPermille > 600 || r.MaxComboHits > 40 || (r.MaxComboHits > 25 && r.MaxComboPermille > 450))
                     { infinites++; problems.Add("COMBO " + tag + ": " + r.MaxComboHits + " hits, " + r.MaxComboDamage + " dmg (" + r.MaxComboPermille / 10 + "%)"); }
                     cardTimeouts += r.CardTimeouts;
                     var c = cells[j.a, j.b] ?? (cells[j.a, j.b] = new Cell());

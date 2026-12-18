@@ -549,7 +549,7 @@ namespace ScrapCircuit.Game
                 sb.Append("</color>\n");
             }
             MoveDef sup = UiKit.PathSuper(data, p);
-            if (sup != null) sb.Append("<color=#FF40BF>Super: ").Append(sup.Name).Append("</color>\n");
+            if (sup != null) sb.Append("<color=#FF40BF>Super: ").Append(sup.Name).Append("\n(torso heavy, arms light, legs medium)</color>\n");
             bool any = false;
             for (int i = 0; i < data.Cards.Count; i++)
             {
@@ -795,7 +795,9 @@ namespace ScrapCircuit.Game
             left.Append("L+M   Grab (L+M also escapes a grab)\n");
             left.Append("M+H   Dash (hold back for a back dash)\n");
             left.Append("L+H   Parry\n");
-            left.Append("L+M+H   Super (full meter)\n\n");
+            left.Append("L+M+H   Super (full meter)\n");
+            left.Append("L+H+S   Light super, from your arms (40% meter)\n");
+            left.Append("L+M+H+S   Medium super, from your legs (70% meter)\n\n");
             left.Append("<color=#FFD61A>DEFAULT KEYS</color>\n");
             left.Append("P1: W A S D + U I O J      P2: arrows + numpad 4 5 6 1\n");
             left.Append("Gamepad: d-pad or stick + X Y RB A (L M H S)\n");
@@ -816,7 +818,10 @@ namespace ScrapCircuit.Game
                 }
                 if (!any) right.Append("<color=#b8b8d0>Lose a round to pick your first special.</color>\n");
                 int sup = sim.SuperFor(player, false);
-                if (sup >= 0) right.Append("L+M+H   ").Append(App.Data.Moves[sup].Name).Append('\n');
+                if (sup >= 0) right.Append("L+M+H   ").Append(App.Data.Moves[sup].Name).Append(sim.S.F[player].SuperP1 > 0 ? "  (heavy super, torso)" : "  (basic super)").Append('\n');
+                int lightSup = sim.SuperFor(player, SuperTier.Light, false), medSup = sim.SuperFor(player, SuperTier.Medium, false);
+                if (lightSup >= 0) right.Append("L+H+S   ").Append(App.Data.Moves[lightSup].Name).Append("  (light super, arms)\n");
+                if (medSup >= 0) right.Append("L+M+H+S   ").Append(App.Data.Moves[medSup].Name).Append("  (medium super, legs)\n");
                 right.Append('\n');
             }
             right.Append("<color=#FFD61A>UPGRADE MOVES</color>\n");
