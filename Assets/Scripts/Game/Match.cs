@@ -89,9 +89,9 @@ namespace ScrapCircuit.Game
             Mats.BeginScope();
             World = new GameObject("MatchWorld");
             Stage = StageBuilder.Build(setup.Stage, World.transform, app.MainCamera);
-            string look0 = RobotLook.LookFor(Sim, 0), look1 = RobotLook.LookFor(Sim, 1);
-            Robots[0] = new RobotView(World.transform, look0, false, "P1 " + data.Robots[cfg.Robot0].Name);
-            Robots[1] = new RobotView(World.transform, look1, look0 == look1, "P2 " + data.Robots[cfg.Robot1].Name);
+            // Each view assembles itself from the fighter's parts on its first Sync (see RobotView.SetBuild).
+            Robots[0] = new RobotView(World.transform, data.Robots[cfg.Robot0].Id, false, "P1 " + data.Robots[cfg.Robot0].Name);
+            Robots[1] = new RobotView(World.transform, data.Robots[cfg.Robot1].Id, true, "P2 " + data.Robots[cfg.Robot1].Name);
             Vfx = new VfxSystem(World.transform);
             Actors = new ActorViews(World.transform, this);
             Camera = new CameraRig(app.MainCamera, Sim.T.StageHalf / 1000f);

@@ -16,7 +16,7 @@ namespace ScrapCircuit.Game
         sealed class Side
         {
             public Image Health, Drain, Meter, MeterGlow;
-            public Text Name, MeterText, Combo, ComboDamage;
+            public Text Name, MeterText, Combo, ComboDamage, Stats;
             public Image[] Pips;
             public Image[] SlotBg = new Image[4];
             public Text[] SlotText = new Text[4];
@@ -152,6 +152,10 @@ namespace ScrapCircuit.Game
             // Upgrade icons
             s.Icons = UiKit.Rect("Icons" + p, Root, corner, corner, new Vector2(-dir * 50f, 164f), new Vector2(520f, 70f));
 
+            // Stat totals of the installed body parts
+            s.Stats = UiKit.Label("Stats" + p, Root, corner, corner, new Vector2(-dir * 50f, 240f), new Vector2(820f, 34f), "", 26, Color.white,
+                p == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+
             // Combo counter (shown on the attacker's side)
             Vector2 mid = new Vector2(p == 0 ? 0f : 1f, 0.5f);
             s.ComboRoot = UiKit.Rect("Combo" + p, Root, mid, mid, new Vector2(-dir * 70f, 150f), new Vector2(420f, 200f));
@@ -175,6 +179,8 @@ namespace ScrapCircuit.Game
         // ------------------------------------------------------------ public effects API
 
         /// <summary>Big center-screen announcement ("ROUND 1", "FIGHT!", "K.O.!").</summary>
+        readonly int[] statBuf = new int[Stat.Count];
+
         /// <summary>Both fighters are SCRAPPER, so a winner is named by who controls it (or its arcade title).</summary>
         string WinnerName(int p)
         {
@@ -390,7 +396,8 @@ namespace ScrapCircuit.Game
             s.Meter.color = full ? Color.Lerp(UiKit.Yellow, Color.white, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 10f)) : UiKit.Cyan;
             s.MeterText.text = full ? "SUPER READY  L+M+H" : "";
 
-            int buildKey = f.Sp1 + f.Sp2 * 257 + f.Sp3 * 66049 + f.Sp4 * 16974593 + f.PathP1 * 7;
+            int buildKey = f.Sp1 + f.Sp2 * 257 + f.Sp3 * 66049 + f.Sp4 * 16974593 + f.PathP1 * 7
+                + f.PartHead * 3 + f.PartArms * 331 + f.PartChest * 109561 + f.PartLegs * 36264691;
             if (buildKey != s.ShownUnlocks)
             {
                 s.ShownUnlocks = buildKey;
@@ -407,6 +414,8 @@ namespace ScrapCircuit.Game
                 string path = UiKit.PathName(sim.Data, f.Path);
                 s.Name.text = !string.IsNullOrEmpty(title) ? title : path.Length > 0 ? robot.Name + "  /  " + path : robot.Name;
                 s.Name.color = pathColor;
+                statBuf[0] = f.StSpeed; statBuf[1] = f.StPower; statBuf[2] = f.StArmor; statBuf[3] = f.StWeight; statBuf[4] = f.StCharge;
+                s.Stats.text = RobotLook.StatLine(statBuf);
             }
 
             if (f.Upgrades != s.ShownUpgrades)
@@ -488,7 +497,7 @@ namespace ScrapCircuit.Game
             int picker = Mathf.Clamp(ms.Picker, 0, 1);
             int myPath = sim.S.F[picker].Path;
             GameData data = sim.Data;
-            cardHeader.text = "PLAYER " + (picker + 1) + (myPath < 0 ? ": CHOOSE YOUR PATH" : ": PICK AN UPGRADE");
+            cardHeader.text = "PLAYER " + (picker + 1) + (myPath < 0 ? ": CHOOSE YOUR FIRST PART" : ": BOLT ON A PART");
             cardHeader.color = myPath < 0 ? UiKit.Yellow : RobotLook.PathColor(data, myPath);
             for (int i = 0; i < ms.OfferCount && i < cards.Length; i++)
             {
@@ -499,14 +508,16 @@ namespace ScrapCircuit.Game
                 int cardPath = def != null ? def.Path : -1;
                 Color tint = RobotLook.PathColor(data, cardPath);
                 string pathName = UiKit.PathName(data, cardPath);
-                RectTransform card = UiKit.Rect("Card" + i, cardRoot, Center, Center, Vector2.zero, new Vector2(440f, 620f));
+                RectTransform card = UiKit.Rect("Card" + i, cardRoot, Center, Center, Vector2.zero, new Vector2(440f, 680f));
                 UiKit.AddImage(card, UiKit.Paper, ProcTex.PanelSprite, true);
                 Image top = UiKit.Image("Top", card, TopCenter, TopCenter, new Vector2(0f, -14f), new Vector2(412f, 250f), tint, ProcTex.RoundSprite, true);
                 Image dots = UiKit.AddImage(UiKit.Fill("Dots", top.transform), new Color(1f, 1f, 1f, 0.35f), ProcTex.HalftoneFadeSprite);
                 dots.raycastTarget = false;
                 UiKit.CardIcon(top.transform, data, id, Center, new Vector2(0f, 10f), 190f);
                 UiKit.Label("Cat", card, TopCenter, TopCenter, new Vector2(0f, -22f), new Vector2(400f, 40f),
-                    pathName + (unlock ? (myPath < 0 ? " PATH" : " SPECIAL") : category == "move" ? " MOVE" : category == "combo" ? " COMBO" : " WILD"), 30, Color.white);
+                    pathName + " " + RobotLook.BodyNames[Mathf.Clamp(def != null ? def.Body : 0, 0, 3)], 32, Color.white);
+                if (def != null)
+                    UiKit.Label("Stats", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 104f), new Vector2(430f, 40f), RobotLook.StatLine(def.Stats), 24, UiKit.Ink, TextAnchor.MiddleCenter, false);
                 if (myPath >= 0 && cardPath == myPath)
                 {
                     Image tag = UiKit.Image("Mine", card, TopCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(230f, 44f), UiKit.Ink, ProcTex.RoundSprite, true);

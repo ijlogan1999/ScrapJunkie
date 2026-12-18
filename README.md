@@ -5,11 +5,14 @@ Robots fight first to 5 round wins. After every round the **loser picks 1 of 3 u
 permanently change how their robot plays for the rest of the match: new moves, new combo routes,
 wild modifiers with downsides. Every match builds a different robot.
 
-There is **one robot, SCRAPPER**, and every fight starts with it blank: normals, a grab and a basic
-super, no specials. The first card a player picks is a signature special that sets their **path** and
-rebuilds the robot into that path's chassis: **STRIKER**, **GRAPPLER**, **ZONER**, **PUPPETEER**,
-**TANK** or **TRICKSTER**. After that every offer holds one card from the player's own path plus two
-drawn from all paths, so builds can stay pure or mix freely.
+There is **one robot, SCRAPPER**, and every fight starts with it stock: normals, a grab and a basic
+super, no specials. Every upgrade is a **body part**: a head, arms, a chest or legs, one per body slot.
+A part brings a move or ability plus the stats of its **path** (**STRIKER**, **GRAPPLER**, **ZONER**,
+**PUPPETEER**, **TANK**, **TRICKSTER**): grappler parts hit harder but make you heavy and slow,
+trickster parts make you fast but light. The first part a player picks sets their path (and super).
+After that every offer holds one part from the player's own path plus two drawn from all paths, so a
+full grappler with a trickster head is a real build. The robot on screen is assembled from the parts
+it owns.
 Modes: Versus CPU (3 difficulties), Local Versus, Arcade, Training.
 
 ## Opening and playing
@@ -107,11 +110,14 @@ robot files (`volt`, `crusher`, `signal`, `hive`, `bulwark`, `glitch`); `scrap.j
 everyone plays.
 
 1. **Kit data**: copy a kit file in `Assets/Resources/Data/` to `<id>.json` and edit its `sp1` to
-   `sp4` and `super` moves. Each special becomes a card (its `name` and `desc` are the card text);
+   `sp4` and `super` moves. Each special becomes a body part (its `name` and `desc` are the card
+   text) and needs `"part": "head" | "arms" | "chest" | "legs"`, one of each per path;
    `sp1` is the path's signature move, offered as a first pick. A special can need another one first
    with `"requires": "sp1"`. The kit's normals and stats are only used by tests.
-2. **Path entry**: add `{ "id", "name", "kit": "<id>", "desc" }` to `paths` in `universal.json`, and
-   give some upgrades `"path": "<path id>"`.
+2. **Path entry**: add `{ "id", "name", "kit": "<id>", "desc", "stats": { ... } }` to `paths` in
+   `universal.json`, and give some upgrades `"path": "<path id>"`. `stats` is what EACH part of the
+   path adds, in permille: `speed`, `power`, `armor`, `weight`, `charge` (60 = +6%). A single upgrade
+   can override it with its own `stats`. Tune path identity here.
 3. **Loading**: add the kit id to `GameDataLoader.RosterOrder` (`Assets/Scripts/Game/GameApp.cs`) and
    to `RobotLook.Ids`, `RobotLook.Models` and the two palettes (`Assets/Scripts/Game/UiKit.cs`).
 4. **Chassis model**: follow `docs/ART_CONTRACT.md` and export

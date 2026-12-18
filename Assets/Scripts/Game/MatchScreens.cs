@@ -249,11 +249,11 @@ namespace ScrapCircuit.Game
             Header((player == 0 ? "PLAYER 1" : "DUMMY") + " BUILD", player == 0 ? UiKit.Red : UiKit.Blue);
             list.Accent = UiKit.Magenta;
             int paths = data.Paths.Count;
-            MenuEntry pathItem = list.Add("PATH (CHASSIS + SUPER)", null, () => t.Path(player) < 0 ? "NONE" : UiKit.PathName(data, t.Path(player)),
+            MenuEntry pathItem = list.Add("PATH (SUPER)", null, () => t.Path(player) < 0 ? "NONE" : UiKit.PathName(data, t.Path(player)),
                 d => t.SetPath(player, (t.Path(player) + 1 + (d < 0 ? -1 : 1) + paths + 1) % (paths + 1) - 1));
-            pathItem.Hint = "The path decides the robot's chassis and its super. In a match the first card you pick sets it.";
+            pathItem.Hint = "The path decides the super and which parts are guaranteed in offers. In a match your first part sets it.";
             MenuEntry clear = list.Add("CLEAR BUILD", () => t.ClearBuild(player));
-            clear.Hint = "Back to a blank SCRAPPER: no specials, no upgrades, no path.";
+            clear.Hint = "Back to a stock SCRAPPER: no parts, no path.";
             for (int p = 0; p < paths; p++)
             {
                 int path = p;
@@ -262,22 +262,25 @@ namespace ScrapCircuit.Game
                     int card = GameData.SpecialCardId(p, n);
                     CardDef c = data.Card(card);
                     if (c == null) continue;
-                    MenuEntry it = list.Add(UiKit.PathName(data, p) + ": " + c.Name.ToUpperInvariant(), null,
-                        () => t.HasCard(player, card) ? UiKit.CardInput(sim, player, card) : t.CanTake(player, card) ? "OFF" : "LOCKED",
-                        d => { if (t.HasCard(player, card)) t.SetCard(player, card, false); else if (t.CanTake(player, card)) t.SetCard(player, card, true); });
-                    it.Hint = UiKit.CardDesc(data, card) + "   <color=#9a9ab0>Specials fill S, L+S, M+S, H+S in the order you take them (4 at most).</color>";
+                    MenuEntry it = list.Add(UiKit.PathName(data, p) + " " + RobotLook.BodyNames[c.Body] + ": " + c.Name.ToUpperInvariant(), null,
+                        () => t.HasCard(player, card) ? UiKit.CardInput(sim, player, card) : "OFF",
+                        d => t.SetCard(player, card, !t.HasCard(player, card)));
+                    it.Hint = UiKit.CardDesc(data, card) + "   " + RobotLook.StatLine(c.Stats) + "   <color=#9a9ab0>Replaces whatever is in that body slot.</color>";
                     it.Tint = () => RobotLook.PathColor(data, path);
                 }
             }
             for (int u = 0; u < (int)Upgrade.Count; u++)
             {
-                var up = (Upgrade)u;
+                int card = u;
                 UpgradeDef def = App.Data.Upgrades[u];
-                if (def == null) continue;
-                MenuEntry it = list.Add(def.Name.ToUpperInvariant(), null, () => t.HasUpgrade(player, up) ? "ON" : "OFF", d => t.SetUpgrade(player, up, !t.HasUpgrade(player, up)));
-                it.Hint = def.Desc + (string.IsNullOrEmpty(def.Input) ? "" : "   [" + def.Input + "]") + (string.IsNullOrEmpty(def.Downside) ? "" : "   <color=#F22E33>" + def.Downside + "</color>");
-                string cat = def.Category;
-                it.Tint = () => UiKit.CategoryColor(cat);
+                CardDef c = data.Card(u);
+                if (def == null || c == null) continue;
+                MenuEntry it = list.Add(UiKit.PathName(data, c.Path) + " " + RobotLook.BodyNames[c.Body] + ": " + def.Name.ToUpperInvariant(), null,
+                    () => t.HasCard(player, card) ? "ON" : "OFF", d => t.SetCard(player, card, !t.HasCard(player, card)));
+                it.Hint = def.Desc + (string.IsNullOrEmpty(def.Input) ? "" : "   [" + def.Input + "]") + "   " + RobotLook.StatLine(c.Stats)
+                    + (string.IsNullOrEmpty(def.Downside) ? "" : "   <color=#F22E33>" + def.Downside + "</color>");
+                int path = c.Path;
+                it.Tint = () => RobotLook.PathColor(data, path);
             }
             list.MaxVisible = 16;
             list.Build(Root, new Vector2(0.5f, 1f), new Vector2(0f, -180f), 1100f, 45f, 28);
@@ -330,7 +333,7 @@ namespace ScrapCircuit.Game
                 float side = p == 0 ? 0f : 1f;
                 Image panel = UiKit.Panel("Build" + p, Root, new Vector2(side, 0.5f), new Vector2(side, 0.5f), new Vector2(p == 0 ? 70f : -70f, -170f), new Vector2(520f, 420f), new Color(0.16f, 0.15f, 0.26f, 0.95f));
                 UiKit.Label("Title", panel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -14f), new Vector2(480f, 56f), names[p] + "'S BUILD", 44, p == 0 ? UiKit.Red : UiKit.Blue);
-                UiKit.Paragraph("List", panel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(460f, 320f), BuildText(sim, p), 32, Color.white, TextAnchor.UpperCenter);
+                UiKit.Paragraph("List", panel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(480f, 320f), BuildText(sim, p), 28, Color.white, TextAnchor.UpperCenter);
             }
 
             if (arcadeLoss)
@@ -365,14 +368,15 @@ namespace ScrapCircuit.Game
             FighterState f = sim.S.F[p];
             string path = UiKit.PathName(sim.Data, f.Path);
             if (path.Length > 0) sb.Append("<color=#33F2FF>").Append(path).Append(" PATH</color>\n");
-            for (int n = 1; n <= 4; n++)
+            for (int b = 0; b < BodySlot.Count; b++)
             {
-                MoveDef mv = UiKit.SlotMove(sim, p, n);
-                if (mv != null) sb.Append("<color=#FFD61A>").Append(mv.Name).Append("</color>\n");
+                CardDef c = sim.Data.Card(f.Part(b));
+                sb.Append("<color=#9a9ab0>").Append(RobotLook.BodyNames[b]).Append(":</color>  ");
+                if (c == null) sb.Append("<color=#70708a>stock</color>\n");
+                else sb.Append(c.IsSpecial ? "<color=#FFD61A>" : "<color=#FFFFFF>").Append(c.Name).Append("</color>\n");
             }
-            for (int u = 0; u < (int)Upgrade.Count; u++)
-                if (f.Has((Upgrade)u) && sim.Data.Upgrades[u] != null) sb.Append(sim.Data.Upgrades[u].Name).Append('\n');
-            if (sb.Length == 0) sb.Append("<color=#9a9ab0>Factory standard.\nNo upgrades needed.</color>");
+            int[] stats = { f.StSpeed, f.StPower, f.StArmor, f.StWeight, f.StCharge };
+            sb.Append('\n').Append(RobotLook.StatLine(stats));
             return sb.ToString();
         }
 
@@ -417,7 +421,7 @@ namespace ScrapCircuit.Game
             UiKit.Label("Me", Root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(90f, 210f), new Vector2(700f, 120f), "SCRAPPER", 120, Color.white, TextAnchor.LowerLeft);
             UiKit.Label("Foe", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 210f), new Vector2(700f, 120f), UiKit.PathName(data, path), 120, RobotLook.PathColor(data, path), TextAnchor.LowerRight);
             int cards = GameFlow.ArcadeBuild(data, path, run.Index).Length;
-            UiKit.Label("Role", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 160f), new Vector2(700f, 50f), "STARTS WITH " + cards + (cards == 1 ? " CARD" : " CARDS") + " INSTALLED", 40, Color.white, TextAnchor.LowerRight);
+            UiKit.Label("Role", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-90f, 160f), new Vector2(700f, 50f), "STARTS WITH " + cards + (cards == 1 ? " PART" : " PARTS") + " INSTALLED", 40, Color.white, TextAnchor.LowerRight);
             Image bubble = UiKit.Panel("Bubble", Root, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(1100f, 90f), UiKit.Paper);
             UiKit.Label("Taunt", bubble.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 80f), Taunts[path % Taunts.Length], 40, UiKit.Ink, TextAnchor.MiddleCenter, false);
             Hint.text = "";

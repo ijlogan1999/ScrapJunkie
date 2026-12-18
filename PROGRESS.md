@@ -11,6 +11,9 @@ Resume any session with: "continue from PROGRESS.md".
 - ONE-ROBOT REWORK (owner's request, 2026-12-18): one playable robot (SCRAPPER) and six paths built
   from the former six robots. See docs/SIM_NOTES.md "One robot, six paths". 260 tests pass, headless
   quick run clean (72 matches). The six-robot version is on branch `six-robots-v1`.
+- BODY PARTS REWORK (owner's request, 2026-12-18): every card is a part for one of four body slots and
+  adds path stats (speed, power, armor, weight, charge). The robot view is assembled from the owned
+  parts. See docs/SIM_NOTES.md "Body parts and stats". 267 tests pass, headless quick run clean.
 - Unity layer (Assets/Scripts/Game, Editor): project shell with first-open setup and Build All, input with
   rebinding, toon shader, robot views with procedural animation and chassis swap on path choice, actors,
   VFX, audio, HUD with card picker, two stages, all menus (title, main, mode, robot bay, stage select,
@@ -25,6 +28,8 @@ Resume any session with: "continue from PROGRESS.md".
 - Fix whatever the first Unity open reports (errors first).
 - Path balance: quick Hard-vs-Hard run has striker and grappler starts winning far less than zoner,
   puppeteer and tank starts (one seed only; run the full headless set before tuning).
+- Part names: parts are still named after their move ("Thunder Upper"); proper part names and icons
+  per part would read better. Stat numbers in `universal.json` `paths[].stats` are first guesses.
 - A dedicated SCRAPPER base model (it currently reuses the Volt model in bare-metal colors), and a
   nicer chassis-swap effect than the white flash.
 - Milestone 7 polish: bespoke animation clips from docs/ANIM_LIST.md (currently keyword fallbacks to a

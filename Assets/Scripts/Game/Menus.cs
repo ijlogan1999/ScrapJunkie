@@ -273,16 +273,10 @@ namespace ScrapCircuit.Game
         /// </summary>
         public static int[] ArcadeBuild(GameData data, int path, int fight)
         {
+            // One part per body slot, so a build is at most the path's four special parts.
             var build = new List<int> { GameData.SpecialCardId(path, 1) };
-            int specials = fight >= 5 ? 4 : fight >= 3 ? 3 : fight >= 1 ? 2 : 1;
-            for (int n = 2; n <= specials; n++) if (data.Card(GameData.SpecialCardId(path, n)) != null) build.Add(GameData.SpecialCardId(path, n));
-            int upgrades = fight >= 5 ? 2 : fight >= 3 ? 1 : 0;
-            for (int i = 0; i < data.Cards.Count && upgrades > 0; i++)
-            {
-                CardDef c = data.Cards[i];
-                if (c.IsSpecial || c.Path != path || c.Upgrade == Upgrade.SelfDestruct || c.Upgrade == Upgrade.Overclock) continue;
-                build.Add(c.Id); upgrades--;
-            }
+            int parts = fight >= 5 ? 4 : fight >= 3 ? 3 : fight >= 1 ? 2 : 1;
+            for (int n = 2; n <= parts; n++) if (data.Card(GameData.SpecialCardId(path, n)) != null) build.Add(GameData.SpecialCardId(path, n));
             return build.ToArray();
         }
 
@@ -484,9 +478,9 @@ namespace ScrapCircuit.Game
 
             UiKit.Label("Name", Root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -200f), new Vector2(700f, 110f), "SCRAPPER", 110, Color.white, TextAnchor.UpperLeft);
             UiKit.Paragraph("Rules", Root, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(60f, -320f), new Vector2(520f, 360f),
-                "<color=#FFD61A>EVERY FIGHT STARTS BLANK</color>\nNo specials. Just fists, feet and a grab.\n\n" +
-                "<color=#FFD61A>LOSE A ROUND, PICK A CARD</color>\nYour first card is a signature move. It sets your <color=#33F2FF>PATH</color> and rebuilds your robot.\n\n" +
-                "<color=#FFD61A>AFTER THAT</color>\nOne card is always from your path. The other two can be from anywhere. Mix and match up to 4.",
+                "<color=#FFD61A>EVERY FIGHT STARTS STOCK</color>\nNo specials. Just fists, feet and a grab.\n\n" +
+                "<color=#FFD61A>LOSE A ROUND, BOLT ON A PART</color>\nHead, arms, chest or legs. Each part brings a move or ability and its path's stats. Your first part sets your <color=#33F2FF>PATH</color>.\n\n" +
+                "<color=#FFD61A>AFTER THAT</color>\nOne offer is always from your path. The other two can be from anywhere. One part per body slot, so mix freely.",
                 28, Color.white, TextAnchor.UpperLeft);
             p1Device = UiKit.Label("Device0", Root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 280f), new Vector2(600f, 40f), "", 26, new Color(1f, 1f, 1f, 0.8f), TextAnchor.LowerLeft);
             p2Device = UiKit.Label("Device1", Root, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-60f, 280f), new Vector2(600f, 40f), "", 26, new Color(1f, 1f, 1f, 0.8f), TextAnchor.LowerRight);
@@ -537,12 +531,13 @@ namespace ScrapCircuit.Game
         {
             PathDef path = data.Paths[p];
             var sb = new System.Text.StringBuilder();
-            if (!string.IsNullOrEmpty(path.Desc)) sb.Append(path.Desc).Append("\n\n");
+            if (!string.IsNullOrEmpty(path.Desc)) sb.Append(path.Desc).Append('\n');
+            sb.Append("EACH PART:  ").Append(RobotLook.StatLine(path.Stats)).Append("\n\n");
             for (int n = 1; n <= 4; n++)
             {
-                MoveDef mv = UiKit.PathSpecial(data, p, n);
-                if (mv == null) continue;
-                sb.Append(n == 1 ? "<color=#33F2FF>" : "<color=#c8c8dc>").Append(mv.Name);
+                CardDef c = data.Card(GameData.SpecialCardId(p, n));
+                if (c == null) continue;
+                sb.Append(n == 1 ? "<color=#33F2FF>" : "<color=#c8c8dc>").Append(RobotLook.BodyNames[c.Body]).Append(":  ").Append(c.Name);
                 if (n == 1) sb.Append("  (signature)");
                 sb.Append("</color>\n");
             }
@@ -553,7 +548,7 @@ namespace ScrapCircuit.Game
             {
                 CardDef c = data.Cards[i];
                 if (c.IsSpecial || c.Path != p) continue;
-                sb.Append(any ? ", " : "<color=#FFD61A>").Append(c.Name);
+                sb.Append(any ? ", " : "<color=#FFD61A>").Append(c.Name).Append(" (").Append(RobotLook.BodyNames[c.Body].ToLowerInvariant()).Append(')');
                 any = true;
             }
             if (any) sb.Append("</color>");
@@ -825,7 +820,7 @@ namespace ScrapCircuit.Game
                 bool owned = (upgrades & (1u << u)) != 0;
                 right.Append(owned ? "<color=#59EB4D>" : "<color=#b8b8d0>").Append(d.Input).Append("   ").Append(d.Name).Append("</color>\n");
             }
-            right.Append("\n<color=#FFD61A>THE TWIST</color>\nEveryone starts as the same blank robot. After\nevery round the LOSER picks 1 of 3 cards, up to 4\nper match. The first card is a signature special:\nit sets your PATH and rebuilds your robot. After\nthat one card is always from your path and the\nother two can come from any path.");
+            right.Append("\n<color=#FFD61A>THE TWIST</color>\nEveryone starts as the same stock robot. After every\nround the LOSER bolts on 1 of 3 body parts: a head,\narms, a chest or legs. A part brings a move or ability\nand its path's stats (grappler parts hit harder but\nslow you down, trickster parts are fast but light).\nYour first part sets your PATH. After that one offer\nis always from your path, the other two are random.");
             UiKit.Paragraph("Right", Root, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-80f, -200f), new Vector2(880f, 820f), right.ToString(), 30, Color.white);
             Hint.text = "M OR L: BACK";
         }

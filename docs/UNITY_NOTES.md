@@ -66,6 +66,14 @@ Menus are navigated by the same actions through our own focus system (no EventSy
   in sync and rewinds for free. Moves refer to clips by `MoveDef.Anim`; unknown names fall back by
   move kind/level so new data never breaks.
 
+## Body part visuals
+`RobotView.SetBuild` assembles the robot from parts: the chest's model is the skeleton and heads, arms and legs
+from other kit models are grafted on joint by joint (mesh, materials, decorations, sockets). This relies on every
+robot model sharing the hierarchy in `docs/ART_CONTRACT.md`. Stock parts use the Volt model in bare metal (grey
+for player 1, rust for player 2). `RobotLook.PartLooks` maps a fighter's parts to models. NEVER RUN IN UNITY YET:
+check for floating or sunken joints where parts of different sizes meet. The section below describes the
+earlier whole-chassis swap and is superseded by this.
+
 ## Path visuals (one-robot design)
 `RobotLook.LookFor(sim, p)` is the look a fighter shows: `scrap` (the Volt model recolored as bare metal)
 until it has a path, then the path's kit model. `RobotView.Sync` calls `SetLook` when that changes, so the

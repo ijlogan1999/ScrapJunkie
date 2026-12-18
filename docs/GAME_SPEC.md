@@ -7,6 +7,8 @@ docs/SIM_NOTES.md.
 > archetype through its cards. The first card sets a path; after that one offered card is always from
 > that path and the other two are random. Where this file describes six robots, read them as the six
 > paths. Details: docs/SIM_NOTES.md, "One robot, six paths".
+> **Also 2026-12-18:** every upgrade is a body part (head, arms, chest, legs) that brings its move or
+> ability plus path stats, so mixed builds trade stats. Details: docs/SIM_NOTES.md, "Body parts and stats".
 
 ## Concept
 A 1v1 2.5D fighting game (3D models, side-view 2D gameplay) where robots fight first to

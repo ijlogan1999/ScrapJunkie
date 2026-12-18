@@ -280,6 +280,41 @@ namespace ScrapCircuit.Game
             return sim.Data.Robots[f.Robot].Id;
         }
 
+        /// <summary>Fills looks[BodySlot] with the robot model each of a fighter's body parts comes from.</summary>
+        public static void PartLooks(GameSim sim, int p, string[] looks)
+        {
+            FighterState f = sim.S.F[p];
+            string stock = sim.Data.Robots[f.Robot].Id;
+            for (int b = 0; b < BodySlot.Count; b++)
+            {
+                CardDef c = sim.Data.Card(f.Part(b));
+                looks[b] = c != null && c.Path >= 0 && c.Path < sim.Data.Paths.Count && !string.IsNullOrEmpty(sim.Data.Paths[c.Path].KitId)
+                    ? sim.Data.Paths[c.Path].KitId : stock;
+            }
+        }
+
+        public static readonly string[] BodyNames = { "HEAD", "ARMS", "CHEST", "LEGS" };
+        static readonly string[] StatNames = { "SPEED", "POWER", "ARMOR", "WEIGHT", "CHARGE" };
+
+        /// <summary>"+6% POWER  -5% SPEED": the stats a part adds, biggest first. Rich text colors good and bad.</summary>
+        public static string StatLine(int[] stats, bool color = true)
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int pass = 0; pass < 2; pass++)
+                for (int i = 0; i < Stat.Count && i < stats.Length; i++)
+                {
+                    int v = stats[i];
+                    if (v == 0 || (pass == 0) != (v > 0)) continue;
+                    if (sb.Length > 0) sb.Append("   ");
+                    // Weight is neither good nor bad: heavy is hard to shove, light flies further.
+                    string col = i == Stat.Weight ? "#B8B8D0" : v > 0 ? "#59EB4D" : "#F22E33";
+                    if (color) sb.Append("<color=").Append(col).Append('>');
+                    sb.Append(v > 0 ? "+" : "-").Append((Mathf.Abs(v) + 5) / 10).Append("% ").Append(StatNames[i]);
+                    if (color) sb.Append("</color>");
+                }
+            return sb.ToString();
+        }
+
         public static Color PathColor(GameData data, int path)
         {
             if (path < 0 || path >= data.Paths.Count) return ScrapMain[0];

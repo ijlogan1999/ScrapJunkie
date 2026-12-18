@@ -38,7 +38,7 @@ namespace ScrapCircuit.Game
         float flashAmount; Color flashColor = Color.white;
         uint shownUpgrades; int shownBuild = -1;
         readonly List<GameObject> attachments = new List<GameObject>();
-        Color emissiveBase = Color.cyan;
+        readonly List<Color> emissiveColors = new List<Color>();   // parallel to materials
         float time;
         public float TurnToCamera = 22f;
 
@@ -56,67 +56,173 @@ namespace ScrapCircuit.Game
             SetLook(robotId, altPalette);
         }
 
-        /// <summary>
-        /// Loads (or swaps to) a robot look: model, colors and stance. Called again mid-match when a fighter
-        /// commits to a path, so SCRAPPER visibly rebuilds itself into that path's chassis.
-        /// </summary>
+        /// <summary>Shows one whole robot look (menus, previews).</summary>
         public void SetLook(string robotId, bool altPalette)
         {
-            if (Model != null && robotId == RobotId && altPalette == AltPalette) return;
+            SetBuild(new[] { robotId, robotId, robotId, robotId }, robotId, altPalette, altPalette);
+        }
+
+        static int BodyOfJoint(int j)
+        {
+            if (j <= (int)J.Torso) return BodySlot.Chest;
+            if (j == (int)J.Head) return BodySlot.Head;
+            return j <= (int)J.HaR ? BodySlot.Arms : BodySlot.Legs;
+        }
+
+        static bool IsJointName(string name)
+        {
+            for (int i = 0; i < JointNames.Length; i++) if (JointNames[i] == name) return true;
+            return false;
+        }
+
+        string buildKey; int syncedParts;
+        readonly string[] partLooks = new string[BodySlot.Count];
+
+        /// <summary>
+        /// Assembles the robot from body parts: looks[BodySlot] names the robot model each part comes from
+        /// ("scrap" = stock bare metal, otherwise a path's kit). The chest model supplies the skeleton; heads,
+        /// arms and legs from other models are grafted onto it joint by joint. All models share the contract
+        /// hierarchy (docs/ART_CONTRACT.md), which is what makes mixing possible. Called again mid-match
+        /// whenever a fighter installs a part. colorLook picks the player color and stance.
+        /// </summary>
+        public void SetBuild(string[] looks, string colorLook, bool altStock, bool altParts)
+        {
+            string key = looks[0] + "/" + looks[1] + "/" + looks[2] + "/" + looks[3] + "/" + colorLook + (altStock ? "/s" : "") + (altParts ? "/p" : "");
+            if (Model != null && key == buildKey) return;
+            buildKey = key;
             for (int i = 0; i < attachments.Count; i++) Object.Destroy(attachments[i]);
             attachments.Clear();
             for (int i = 0; i < materials.Count; i++) Object.Destroy(materials[i]);
+            materials = new List<Material>();
+            emissiveColors.Clear();
             if (Model != null) { Model.SetActive(false); Object.Destroy(Model); }
             shownUpgrades = 0; shownBuild = -1;
 
-            RobotId = robotId; AltPalette = altPalette;
-            Palette = RobotLook.Palette(robotId, altPalette);
+            RobotId = colorLook; AltPalette = altParts;
+            Palette = RobotLook.Palette(colorLook, colorLook == RobotLook.BaseId ? altStock : altParts);
             PoseNode.localPosition = Vector3.zero; PoseNode.localRotation = Quaternion.identity; PoseNode.localScale = Vector3.one;
 
             UsingPlaceholder = false;
-            GameObject prefab = Resources.Load<GameObject>("Models/" + RobotLook.ModelName(robotId));
-            if (prefab != null)
-            {
-                Model = Object.Instantiate(prefab, PoseNode, false);
-                Model.transform.localPosition = Vector3.zero;
-                Model.transform.localRotation = Quaternion.identity;
-            }
-            else
-            {
-                UsingPlaceholder = true;
-                Model = PlaceholderRig.Build(RobotLook.IndexOf(robotId));
-                Model.transform.SetParent(PoseNode, false);
-            }
+            string chest = looks[BodySlot.Chest];
+            Model = LoadPart(chest, altStock, altParts);
             Model.name = "Model";
-            // The base robot is bare metal and mirror matches use the alternate palette; otherwise keep the artist's colors.
-            bool recolor = altPalette || UsingPlaceholder || robotId == RobotLook.BaseId;
-            materials = Mats.Toonify(Model, recolor ? Palette : null, 0.022f, false);
-            emissiveBase = Palette[2];
-            for (int i = 0; i < materials.Count; i++)
-                if (materials[i].name == "Emissive") emissiveBase = Mats.ReadColor(materials[i], Palette[2]);
+            // Graft the other body slots from their own models.
+            for (int body = 0; body < BodySlot.Count; body++)
+            {
+                if (body == BodySlot.Chest || looks[body] == chest) continue;
+                bool done = false;
+                for (int prev = 0; prev < body; prev++) if (prev != BodySlot.Chest && looks[prev] == looks[body]) done = true;
+                if (done) continue;      // that donor was already grafted for an earlier slot
+                GameObject donor = LoadPart(looks[body], altStock, altParts);
+                for (int j = 0; j < JointNames.Length; j++)
+                {
+                    int slot = BodyOfJoint(j);
+                    if (slot == BodySlot.Chest || looks[slot] != looks[body]) continue;
+                    Transform to = MeshUtil.FindDeep(Model.transform, JointNames[j]);
+                    Transform from = MeshUtil.FindDeep(donor.transform, JointNames[j]);
+                    if (to == null || from == null) continue;
+                    bool interior = to.parent != null && IsJointName(to.parent.name) && BodyOfJoint(System.Array.IndexOf(JointNames, to.parent.name)) == slot;
+                    Graft(to, from, interior);
+                }
+                donor.SetActive(false);
+                Object.Destroy(donor);
+            }
 
             for (int i = 0; i < joints.Length; i++)
             {
                 joints[i] = MeshUtil.FindDeep(Model.transform, JointNames[i]);
                 rest[i] = joints[i] != null ? joints[i].localRotation : Quaternion.identity;
             }
-            // Every look shares one set of hurtboxes, so pull the very tall and very short chassis toward a common height.
+            // Mixed legs and hips can leave the feet above or below the floor: stand the robot on it.
+            float low = LowestPoint();
+            Model.transform.localPosition -= new Vector3(0f, low, 0f);
+            // Every build shares one set of hurtboxes, so pull very tall and very short builds toward a common height.
             float measured = MeasureHeight();
             float wanted = 2f + (measured - 2f) * 0.45f;
-            Model.transform.localScale = Model.transform.localScale * (wanted / measured);
+            float k = wanted / measured;
+            Model.transform.localScale = Model.transform.localScale * k;
+            Model.transform.localPosition = Model.transform.localPosition * k;
             Height = wanted;
             heightScale = Height / 2f;
             Transform foot = joints[(int)J.FtL];
             restAnkle = foot != null ? foot.position.y - Root.transform.position.y : 0.1f;
-            stance = AnimLibrary.RobotStance(robotId);
+            stance = AnimLibrary.RobotStance(looks[BodySlot.Chest]);
             ApplyPose(true, 0f);
+        }
+
+        /// <summary>Instantiates one robot model under the pose node with its toon materials (tracked for cleanup).</summary>
+        GameObject LoadPart(string look, bool altStock, bool altParts)
+        {
+            GameObject go;
+            bool placeholder = false;
+            GameObject prefab = Resources.Load<GameObject>("Models/" + RobotLook.ModelName(look));
+            if (prefab != null) go = Object.Instantiate(prefab, PoseNode, false);
+            else
+            {
+                placeholder = true; UsingPlaceholder = true;
+                go = PlaceholderRig.Build(RobotLook.IndexOf(look));
+                go.transform.SetParent(PoseNode, false);
+            }
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            // Stock parts are bare metal (grey for player 1, rust for player 2). Path parts keep the artist's
+            // colors unless both fighters are on the same path, when player 2 gets the alternate palette.
+            bool stock = look == RobotLook.BaseId;
+            bool alt = stock ? altStock : altParts;
+            Color[] palette = stock || alt || placeholder ? RobotLook.Palette(look, alt) : null;
+            List<Material> made = Mats.Toonify(go, palette, 0.022f, false);
+            for (int i = 0; i < made.Count; i++)
+            {
+                materials.Add(made[i]);
+                emissiveColors.Add(made[i].name == "Emissive" ? Mats.ReadColor(made[i], RobotLook.Palette(look, alt)[2]) : Color.black);
+            }
+            return go;
+        }
+
+        /// <summary>Makes joint 'to' look like joint 'from': its mesh, materials, decorations and sockets.</summary>
+        static void Graft(Transform to, Transform from, bool interior)
+        {
+            MeshFilter mfFrom = from.GetComponent<MeshFilter>(), mfTo = to.GetComponent<MeshFilter>();
+            MeshRenderer mrFrom = from.GetComponent<MeshRenderer>(), mrTo = to.GetComponent<MeshRenderer>();
+            if (mfFrom != null && mrFrom != null)
+            {
+                if (mfTo == null) mfTo = to.gameObject.AddComponent<MeshFilter>();
+                if (mrTo == null) mrTo = to.gameObject.AddComponent<MeshRenderer>();
+                mfTo.sharedMesh = mfFrom.sharedMesh;
+                mrTo.sharedMaterials = mrFrom.sharedMaterials;
+                mrTo.enabled = true;
+                mrTo.shadowCastingMode = mrFrom.shadowCastingMode;
+                mrTo.receiveShadows = mrFrom.receiveShadows;
+            }
+            else if (mrTo != null) mrTo.enabled = false;
+
+            // Decorations and sockets (every child that is not a joint) travel with the part.
+            var drop = new List<Transform>();
+            for (int i = 0; i < to.childCount; i++) if (!IsJointName(to.GetChild(i).name)) drop.Add(to.GetChild(i));
+            for (int i = 0; i < drop.Count; i++) { drop[i].gameObject.SetActive(false); drop[i].SetParent(null, false); Object.Destroy(drop[i].gameObject); }
+            var take = new List<Transform>();
+            for (int i = 0; i < from.childCount; i++) if (!IsJointName(from.GetChild(i).name)) take.Add(from.GetChild(i));
+            for (int i = 0; i < take.Count; i++) take[i].SetParent(to, false);
+
+            to.localRotation = from.localRotation;
+            to.localScale = from.localScale;
+            // Inside a part the donor's proportions apply; where a part meets another the host decides the mount point.
+            if (interior) to.localPosition = from.localPosition;
+        }
+
+        float LowestPoint()
+        {
+            var rends = Model.GetComponentsInChildren<Renderer>();
+            float low = float.MaxValue;
+            for (int i = 0; i < rends.Length; i++) if (rends[i].enabled) low = Mathf.Min(low, rends[i].bounds.min.y - Root.transform.position.y);
+            return low < 1000f ? low : 0f;
         }
 
         float MeasureHeight()
         {
             var rends = Model.GetComponentsInChildren<Renderer>();
             float top = 0f;
-            for (int i = 0; i < rends.Length; i++) top = Mathf.Max(top, rends[i].bounds.max.y - Root.transform.position.y);
+            for (int i = 0; i < rends.Length; i++) if (rends[i].enabled) top = Mathf.Max(top, rends[i].bounds.max.y - Root.transform.position.y);
             return top > 0.5f ? top : 2f;
         }
 
@@ -152,14 +258,16 @@ namespace ScrapCircuit.Game
             RobotDef def = sim.Data.Robots[f.Robot];
             time += dt;
 
-            // Path chosen (or changed in training): rebuild into that path's chassis.
-            string look = RobotLook.LookFor(sim, p);
-            bool alt = p == 1 && look == RobotLook.LookFor(sim, 0);
-            if (look != RobotId || alt != AltPalette)
+            // A part was installed (or changed in training): reassemble the robot from its parts.
+            int parts = f.PartHead + f.PartArms * 211 + f.PartChest * 44521 + f.PartLegs * 9393931 + f.PathP1 * 7 + sim.S.F[0].PathP1 * 13 + f.Robot * 31 + 1;
+            if (parts != syncedParts)
             {
-                bool evolved = look != RobotId;
-                SetLook(look, alt);
-                if (evolved) Flash(Color.white, 1f);
+                bool first = syncedParts == 0;
+                syncedParts = parts;
+                RobotLook.PartLooks(sim, p, partLooks);
+                string keyBefore = buildKey;
+                SetBuild(partLooks, RobotLook.LookFor(sim, p), p == 1, p == 1 && f.Path >= 0 && f.Path == sim.S.F[0].Path);
+                if (!first && buildKey != keyBefore) Flash(Color.white, 1f);
             }
 
             float shake = 0f;
@@ -330,7 +438,7 @@ namespace ScrapCircuit.Game
         {
             float pulse = 2.4f + 0.9f * Mathf.Sin(time * speed);
             for (int i = 0; i < materials.Count; i++)
-                if (materials[i].name == "Emissive") materials[i].SetColor("_EmissionColor", emissiveBase * pulse * boost);
+                if (materials[i].name == "Emissive") materials[i].SetColor("_EmissionColor", emissiveColors[i] * pulse * boost);
         }
 
         void DecayFlash(float dt)

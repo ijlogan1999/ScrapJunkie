@@ -183,6 +183,21 @@ branch `six-robots-v1`.
 - `MatchConfig.Build0/Build1`: cards a fighter starts with (arcade opponents, tests); they do not use up picks.
 - Training/debug: `SetCard`, `HasCard`, `SetPath`, `CardAvailable`. CPU style hints come from the path's kit.
 
+## Body parts and stats (owner's change, 2026-12-18)
+Every card is a body part. `CardDef.Body` is its body slot (`BodySlot`: head, arms, chest, legs) and
+`CardDef.Stats` its stat offsets (`Stat`: speed, power, armor, weight, charge; permille).
+- Data: kit specials carry `"part"`; each path's four specials cover the four slots. Every upgrade in
+  `universal.json` carries `"part"`. A path's `"stats"` is what each of its parts adds; an upgrade may override.
+- `FighterState.PartHead/PartArms/PartChest/PartLegs` hold the installed card (id + 1). `StSpeed..StCharge` are
+  the summed, clamped (+/-400) totals, recomputed by `RecomputeStats` whenever a part changes.
+- One part per body slot. `CardAvailable` is false for a part whose slot is taken, so offers only hold parts for
+  slots that still have the stock part, and a build is complete at four parts. `SetCard` (training, builds)
+  replaces the part in an occupied slot.
+- Where stats apply: Speed scales walk, dash, air dash and jump drift (`Spd`). Power scales damage dealt
+  (`ApplyHit`, throws). Armor scales damage taken (`ScaleDamage`). Weight scales pushback and launch distance
+  taken, not launch height. Charge scales meter gain (`AddMeter`).
+- `SetUpgrade`/`SetUnlock` are raw debug switches kept for engine tests; they bypass body slots and stats.
+
 ## Roster data (milestone 3)
 Load order in the game: `scrap, volt, crusher, signal, hive, bulwark, glitch` (`GameDataLoader.RosterOrder`).
 Files: `Assets/Resources/Data/<id>.json`. Animation clip names, actor visuals and custom events are listed in
