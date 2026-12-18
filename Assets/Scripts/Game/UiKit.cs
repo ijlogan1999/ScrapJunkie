@@ -240,6 +240,20 @@ namespace ScrapCircuit.Game
             return i >= 0 ? data.Moves[i] : null;
         }
 
+        /// <summary>The input of the move a body slot grants: arms forward+H, legs forward+M, head back+H, torso back+M.</summary>
+        public static string PartMoveInput(int body)
+        {
+            return body == BodySlot.Arms ? "Forward + H" : body == BodySlot.Legs ? "Forward + M" : body == BodySlot.Head ? "Back + H" : "Back + M";
+        }
+
+        /// <summary>The move a part of this type gives in this body slot, or null.</summary>
+        public static MoveDef PathPartMove(GameData data, int path, int body)
+        {
+            if (path < 0 || path >= data.Paths.Count || body < 0 || body > 3) return null;
+            int i = data.Paths[path].PartMoves[body];
+            return i >= 0 ? data.Moves[i] : null;
+        }
+
         /// <summary>Which super segment a body slot supplies, or -1 for the head.</summary>
         public static int SuperSegmentOfBody(int body) { return body == BodySlot.Chest ? 0 : body == BodySlot.Arms ? 1 : body == BodySlot.Legs ? 2 : -1; }
 

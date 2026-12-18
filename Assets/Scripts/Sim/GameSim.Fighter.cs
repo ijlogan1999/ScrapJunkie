@@ -28,6 +28,7 @@ namespace ScrapCircuit.Sim
                 if (f.ChordTimer > 0) f.ChordMask |= pressed;
                 else { f.ChordMask = pressed; f.ChordTimer = T.ChordWindow; }
                 f.BufMask = f.ChordMask;
+                f.BufDir = EffIn(p) & (Btn.Left | Btn.Right | Btn.Down);
                 f.BufTimer = T.BufferFrames;
                 if ((f.ChordMask & (Btn.L | Btn.M)) == (Btn.L | Btn.M)) f.TechTimer = T.TechBuffer;
             }
@@ -41,7 +42,8 @@ namespace ScrapCircuit.Sim
         {
             ref FighterState f = ref S.F[p];
             var r = Data.Robots[f.Robot];
-            int inp = EffIn(p);
+            // Directions count if held now or when the buttons were pressed, so a buffered forward + H stays forward + H.
+            int inp = EffIn(p) | f.BufDir;
             bool air = f.Airborne;
             bool down = (inp & Btn.Down) != 0;
             bool back = (inp & (f.Facing > 0 ? Btn.Left : Btn.Right)) != 0;
@@ -91,6 +93,14 @@ namespace ScrapCircuit.Sim
             if (Sp) return MoveAct(SpecialFor(p, 1, air), 1);
             int b = H ? 2 : M ? 1 : L ? 0 : -1;
             if (b < 0) return Nothing(0);
+            if (!air && !down && b > 0)
+            {
+                // Part moves: forward + H is the arms, forward + M the legs, back + H the head, back + M the torso.
+                bool fwd = (inp & (f.Facing > 0 ? Btn.Right : Btn.Left)) != 0;
+                int body = fwd && !back ? (b == 2 ? BodySlot.Arms : BodySlot.Legs) : back && !fwd ? (b == 2 ? BodySlot.Head : BodySlot.Chest) : -1;
+                int pm = body >= 0 ? PartMove(p, body) : -1;
+                if (pm >= 0) return MoveAct(pm, 1);
+            }
             Slot slot = (air ? Slot.JL : down ? Slot.S2L : Slot.S5L) + b;
             return MoveAct(MoveFor(r, slot, air), 1);
         }
@@ -143,7 +153,8 @@ namespace ScrapCircuit.Sim
             switch (t.Kind)
             {
                 case MoveKind.Normal:
-                    return cur.Kind == MoveKind.Normal && cur.CancelChain && (t.Level > cur.Level || (t.IsChain4 && !cur.IsChain4));
+                    return cur.Kind == MoveKind.Normal && cur.CancelChain && (t.Level > cur.Level || (t.IsChain4 && !cur.IsChain4)
+                        || (t.IsCommand && !cur.IsCommand && t.Level >= cur.Level));
                 case MoveKind.Special:
                     if (cur.Kind == MoveKind.Normal) return cur.CancelSpecial;
                     return cur.Kind == MoveKind.Special && f.Has(Upgrade.CancelCircuit) && !f.CancelCircuitUsed && t.Index != cur.Index;

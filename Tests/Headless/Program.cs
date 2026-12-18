@@ -31,7 +31,7 @@ namespace ScrapCircuit.Headless
             return GameData.Load(File.ReadAllText(Path.Combine(d, "universal.json")), Files.Select(r => File.ReadAllText(Path.Combine(d, r + ".json"))));
         }
 
-        static Difficulty Diff(char c) { return c == 'e' ? Difficulty.Easy : c == 'n' ? Difficulty.Normal : Difficulty.Hard; }
+        static Difficulty Diff(char c) { return c == 'e' ? Difficulty.Easy : c == 'v' ? Difficulty.Novice : c == 'i' ? Difficulty.Intermediate : c == 'n' ? Difficulty.Hard : Difficulty.Expert; }
 
         sealed class Cell
         {

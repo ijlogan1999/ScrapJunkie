@@ -6,6 +6,10 @@
   "aiRange": 1000, "aiAggro": 800, "aiZone": 0,
 
   "moves": {
+    "part_arms": { "name": "Grapple Shot", "desc": "Fires the arm across the screen and drags the opponent in.", "anim": "rivet_punch", "level": 2, "startup": 14, "active": 6, "recovery": 24, "damage": 50, "hitstun": 32, "blockstun": 20, "pushback": 0, "hitbox": [300, 1000, 2400, 400], "pullTo": 800 },
+    "part_legs": { "name": "Quake Stomp", "desc": "Low stomp that knocks down.", "anim": "stomp", "level": 1, "startup": 14, "active": 4, "recovery": 20, "damage": 70, "hitstun": 24, "blockstun": 18, "pushback": 60, "hitbox": [200, 0, 1150, 350], "guard": "low", "knockdown": true },
+    "part_head": { "name": "Skull Crusher", "desc": "Slow, armored headbutt that hits very hard.", "anim": "overhead", "level": 2, "startup": 11, "active": 4, "recovery": 22, "damage": 110, "hitstun": 30, "blockstun": 20, "pushback": 40, "hitbox": [200, 1200, 700, 700], "armor": [1, 11, 1] },
+    "part_chest": { "name": "Bear Shove", "desc": "Armored shove that bounces the opponent off the wall.", "anim": "shield_shove", "level": 1, "startup": 12, "active": 4, "recovery": 20, "damage": 80, "hitstun": 26, "blockstun": 20, "pushback": 160, "hitbox": [200, 700, 900, 900], "armor": [3, 12, 1], "wallBounce": true },
     "5L": { "name": "Claw Jab", "anim": "claw_jab", "startup": 5, "active": 3, "recovery": 9, "damage": 40, "hitstun": 16, "blockstun": 12, "pushback": 45, "hitbox": [350, 1250, 900, 400] },
     "5M": { "name": "Vice Hook", "anim": "claw_hook", "startup": 9, "active": 4, "recovery": 14, "damage": 70, "hitstun": 22, "blockstun": 16, "pushback": 65, "hitbox": [350, 1050, 1100, 550] },
     "5H": { "name": "Piston Smash", "anim": "piston_smash", "startup": 14, "active": 5, "recovery": 24, "damage": 115, "hitstun": 28, "blockstun": 20, "pushback": 105, "hitbox": [350, 700, 1250, 1100] },

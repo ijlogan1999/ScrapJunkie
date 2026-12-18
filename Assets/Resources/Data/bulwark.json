@@ -6,6 +6,10 @@
   "aiRange": 1300, "aiAggro": 600, "aiZone": 0,
 
   "moves": {
+    "part_arms": { "name": "Iron Haymaker", "desc": "Huge armored punch that bounces off the wall.", "anim": "heavy_punch", "level": 2, "startup": 16, "active": 4, "recovery": 26, "damage": 130, "hitstun": 30, "blockstun": 22, "pushback": 120, "hitbox": [250, 900, 1150, 650], "armor": [1, 16, 2], "wallBounce": true },
+    "part_legs": { "name": "Bulldoze", "desc": "Armored charge that knocks down.", "anim": "bulldozer", "level": 1, "startup": 12, "active": 8, "recovery": 20, "damage": 70, "hitstun": 24, "blockstun": 20, "pushback": 80, "hitbox": [200, 300, 850, 1200], "armor": [4, 20, 1], "knockdown": true, "motion": [{"frames": [4, 20], "vx": 55}] },
+    "part_head": { "name": "Ram Plate", "desc": "Heavy headbutt that is hard to punish when blocked.", "anim": "shield_bash", "level": 2, "startup": 9, "active": 4, "recovery": 14, "damage": 75, "hitstun": 26, "blockstun": 19, "pushback": 150, "hitbox": [200, 1100, 750, 700] },
+    "part_chest": { "name": "Bunker Slam", "desc": "Armored body slam that pops the opponent up.", "anim": "quake_slam", "level": 1, "startup": 13, "active": 4, "recovery": 22, "damage": 90, "hitstun": 26, "blockstun": 20, "pushback": 60, "hitbox": [200, 300, 900, 1300], "armor": [1, 13, 1], "launch": [20, 125] },
     "5L": { "name": "Rivet Punch", "anim": "rivet_punch", "startup": 6, "active": 3, "recovery": 9, "damage": 42, "hitstun": 17, "blockstun": 12, "pushback": 50, "hitbox": [380, 1150, 850, 450] },
     "5M": { "name": "Shield Shove", "anim": "shield_shove", "startup": 9, "active": 4, "recovery": 14, "damage": 66, "hitstun": 22, "blockstun": 17, "pushback": 75, "hitbox": [380, 800, 950, 1000] },
     "5H": { "name": "Boiler Hammer", "anim": "boiler_hammer", "startup": 16, "active": 5, "recovery": 26, "armor": [4, 21, 1], "damage": 100, "hitstun": 28, "blockstun": 21, "pushback": 115, "hitbox": [380, 600, 1250, 1300] },

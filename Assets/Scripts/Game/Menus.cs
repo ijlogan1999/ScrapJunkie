@@ -232,7 +232,7 @@ namespace ScrapCircuit.Game
 
         public static Difficulty CpuLevel(GameApp app, int bonus = 0)
         {
-            return (Difficulty)Mathf.Clamp(app.Settings.CpuDifficulty + bonus, 0, 2);
+            return (Difficulty)Mathf.Clamp(app.Settings.CpuDifficulty + bonus, 0, 4);
         }
 
         public static uint NewSeed() { return (uint)(DateTime.Now.Ticks & 0x7fffffff) | 1u; }
@@ -413,7 +413,7 @@ namespace ScrapCircuit.Game
     {
         readonly MenuList list = new MenuList();
         Text blurb;
-        static readonly string[] DiffNames = { "EASY", "NORMAL", "HARD" };
+        static readonly string[] DiffNames = { "EASY", "NOVICE", "INTERMEDIATE", "HARD", "EXPERT" };
         static readonly string[] Blurbs =
         {
             "Fight the CPU. First to 5 rounds. The loser of each round bolts on an upgrade.",
@@ -426,9 +426,9 @@ namespace ScrapCircuit.Game
         {
             Header("CHOOSE A MODE", UiKit.Red);
             list.Accent = UiKit.Red;
-            list.Add("VERSUS CPU", () => Pick(MatchMode.VersusCpu), () => DiffNames[Mathf.Clamp(App.Settings.CpuDifficulty, 0, 2)], AdjustDifficulty);
+            list.Add("VERSUS CPU", () => Pick(MatchMode.VersusCpu), () => DiffNames[Mathf.Clamp(App.Settings.CpuDifficulty, 0, 4)], AdjustDifficulty);
             list.Add("LOCAL VERSUS", () => Pick(MatchMode.Versus));
-            list.Add("ARCADE", () => Pick(MatchMode.Arcade), () => DiffNames[Mathf.Clamp(App.Settings.CpuDifficulty, 0, 2)], AdjustDifficulty);
+            list.Add("ARCADE", () => Pick(MatchMode.Arcade), () => DiffNames[Mathf.Clamp(App.Settings.CpuDifficulty, 0, 4)], AdjustDifficulty);
             list.Add("TRAINING", () => Pick(MatchMode.Training));
             list.Build(Root, new Vector2(0f, 0.5f), new Vector2(470f, 230f), 700f, 112f, 54);
             blurb = UiKit.Paragraph("Blurb", Root, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(130f, -250f), new Vector2(700f, 160f), "", 36, Color.white);
@@ -437,7 +437,7 @@ namespace ScrapCircuit.Game
 
         void AdjustDifficulty(int d)
         {
-            App.Settings.CpuDifficulty = (App.Settings.CpuDifficulty + d + 3) % 3;
+            App.Settings.CpuDifficulty = (App.Settings.CpuDifficulty + d + 5) % 5;
             App.Settings.Save();
         }
 
@@ -546,6 +546,8 @@ namespace ScrapCircuit.Game
                 if (c == null) continue;
                 bool core = c.Body == BodySlot.Chest;
                 sb.Append(core ? "<color=#33F2FF>" : "<color=#c8c8dc>").Append(core ? "CORE" : RobotLook.BodyNames[c.Body]).Append(":  ").Append(c.Name);
+                MoveDef pmv = UiKit.PathPartMove(data, p, c.Body);
+                if (pmv != null) sb.Append("  +  ").Append(pmv.Name);
                 sb.Append("</color>\n");
             }
             MoveDef s0 = UiKit.PathSuperSegment(data, p, 0), s1 = UiKit.PathSuperSegment(data, p, 1), s2 = UiKit.PathSuperSegment(data, p, 2);
@@ -791,7 +793,7 @@ namespace ScrapCircuit.Game
             left.Append("<color=#FFD61A>BASICS</color>\n");
             left.Append("Move with the directions. Four attack buttons:\nLight (L), Medium (M), Heavy (H), Special (S).\n");
             left.Append("Hold BACK to block. DOWN-BACK blocks low.\nOverheads must be blocked standing.\n");
-            left.Append("Chain L > M > H, then cancel into a special.\n\n");
+            left.Append("Chain L > M > H, then cancel into a special.\nDown+H launches: hold UP after it hits, then\nL > M > H in the air.\n\n");
             left.Append("<color=#FFD61A>PRESS TOGETHER</color>\n");
             left.Append("L+M   Grab (L+M also escapes a grab)\n");
             left.Append("M+H   Dash (hold back for a back dash)\n");
@@ -805,6 +807,16 @@ namespace ScrapCircuit.Game
             var right = new System.Text.StringBuilder();
             if (sim != null)
             {
+                right.Append("<color=#FFD61A>PART MOVES</color>\n");
+                int[] order = { BodySlot.Arms, BodySlot.Legs, BodySlot.Head, BodySlot.Chest };
+                foreach (int body in order)
+                {
+                    int pm = sim.PartMove(player, body);
+                    if (pm < 0) continue;
+                    right.Append(UiKit.PartMoveInput(body)).Append("   ").Append(App.Data.Moves[pm].Name);
+                    right.Append("<color=#b8b8d0>  ").Append(App.Data.Moves[pm].Desc).Append("</color>\n");
+                }
+                right.Append('\n');
                 right.Append("<color=#FFD61A>SPECIALS</color>\n");
                 bool any = false;
                 for (int n = 1; n <= 4; n++)

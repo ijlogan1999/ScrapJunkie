@@ -22,6 +22,10 @@
   },
 
   "moves": {
+    "part_arms": { "name": "Laser Lance", "desc": "Thin beam that reaches most of the screen.", "anim": "laser_shot", "level": 2, "startup": 13, "active": 3, "recovery": 26, "damage": 55, "hitstun": 22, "blockstun": 18, "pushback": 110, "hitbox": [300, 1100, 2700, 250] },
+    "part_legs": { "name": "Slide", "desc": "Low slide that travels far and knocks down.", "anim": "slide", "level": 1, "startup": 8, "active": 10, "recovery": 16, "damage": 50, "hitstun": 22, "blockstun": 14, "pushback": 40, "hitbox": [200, 0, 900, 400], "guard": "low", "knockdown": true, "motion": [{"frames": [4, 18], "vx": 110}] },
+    "part_head": { "name": "Repulsor", "desc": "Burst around the head that blasts the opponent away.", "anim": "steam_vent", "level": 2, "startup": 7, "active": 4, "recovery": 18, "damage": 40, "hitstun": 20, "blockstun": 18, "pushback": 220, "hitbox": [-300, 700, 1200, 1300] },
+    "part_chest": { "name": "Retreat Blast", "desc": "Shot at close range, then slides back out.", "anim": "fireball", "level": 1, "startup": 8, "active": 3, "recovery": 22, "damage": 50, "hitstun": 22, "blockstun": 18, "pushback": 120, "hitbox": [250, 900, 1000, 500], "motion": [{"frames": [12, 26], "vx": -70}] },
     "5L": { "name": "Antenna Flick", "anim": "flick", "startup": 6, "active": 3, "recovery": 10, "damage": 25, "hitstun": 14, "blockstun": 10, "pushback": 55, "hitbox": [250, 1200, 750, 350] },
     "5M": { "name": "Barrel Poke", "anim": "barrel_poke", "startup": 8, "active": 4, "recovery": 14, "damage": 50, "hitstun": 19, "blockstun": 14, "pushback": 80, "hitbox": [250, 1100, 1200, 350] },
     "5H": { "name": "Dish Swing", "anim": "dish_swing", "startup": 13, "active": 4, "recovery": 24, "damage": 75, "hitstun": 24, "blockstun": 18, "pushback": 150, "hitbox": [250, 900, 1150, 800] },

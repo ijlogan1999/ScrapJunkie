@@ -714,10 +714,10 @@ namespace ScrapCircuit.Tests
         }
 
         [Theory]
-        [InlineData(0, 5, Difficulty.Hard, Difficulty.Hard)]
-        [InlineData(3, 2, Difficulty.Normal, Difficulty.Hard)]
-        [InlineData(1, 4, Difficulty.Easy, Difficulty.Normal)]
-        [InlineData(5, 5, Difficulty.Hard, Difficulty.Easy)]
+        [InlineData(0, 5, Difficulty.Expert, Difficulty.Expert)]
+        [InlineData(3, 2, Difficulty.Hard, Difficulty.Expert)]
+        [InlineData(1, 4, Difficulty.Easy, Difficulty.Hard)]
+        [InlineData(5, 5, Difficulty.Expert, Difficulty.Easy)]
         [InlineData(2, 3, Difficulty.Easy, Difficulty.Easy)]
         public void CpuMatchWithEveryUpgradeIsDeterministicFor3600Frames(int r0, int r1, Difficulty d0, Difficulty d1)
         {
@@ -759,8 +759,8 @@ namespace ScrapCircuit.Tests
         {
             GameSim sim = Qa.Real(r0, r1, false, seed);
             for (int p = 0; p < 2; p++) sim.S.F[p].Meter = 1000;
-            var a = new CpuPlayer(Arena.Data, 0, Difficulty.Hard, seed * 3 + 1);
-            var b = new CpuPlayer(Arena.Data, 1, Difficulty.Hard, seed * 3 + 2);
+            var a = new CpuPlayer(Arena.Data, 0, Difficulty.Expert, seed * 3 + 1);
+            var b = new CpuPlayer(Arena.Data, 1, Difficulty.Expert, seed * 3 + 2);
             var rng = new Qa.Lcg(seed);
             var kinds = new Dictionary<string, int>();
             int cooldown = 0;

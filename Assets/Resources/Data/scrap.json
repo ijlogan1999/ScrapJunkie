@@ -6,6 +6,10 @@
   "aiRange": 1700, "aiAggro": 650, "aiZone": 0,
 
   "moves": {
+    "part_arms": { "name": "Lunge Hook", "desc": "Stepping hook that covers ground.", "anim": "heavy_punch", "level": 2, "startup": 12, "active": 4, "recovery": 20, "damage": 90, "hitstun": 26, "blockstun": 18, "pushback": 90, "hitbox": [250, 900, 1100, 600], "motion": [{"frames": [4, 12], "vx": 45}] },
+    "part_legs": { "name": "Axe Kick", "desc": "Overhead kick. Must be blocked standing.", "anim": "overhead", "level": 1, "startup": 18, "active": 4, "recovery": 16, "damage": 60, "hitstun": 22, "blockstun": 16, "pushback": 50, "hitbox": [250, 900, 950, 1100], "guard": "high" },
+    "part_head": { "name": "Headbutt", "desc": "Short, stunning headbutt.", "anim": "jab", "level": 2, "startup": 8, "active": 3, "recovery": 18, "damage": 70, "hitstun": 30, "blockstun": 16, "pushback": 30, "hitbox": [200, 1300, 650, 550] },
+    "part_chest": { "name": "Body Check", "desc": "Shove that pushes the opponent far away.", "anim": "shield_bash", "level": 1, "startup": 7, "active": 4, "recovery": 14, "damage": 40, "hitstun": 20, "blockstun": 16, "pushback": 150, "hitbox": [200, 800, 800, 800] },
     "5L": { "name": "Jab", "anim": "jab", "startup": 4, "active": 3, "recovery": 7, "damage": 30, "hitstun": 15, "blockstun": 11, "pushback": 45, "hitbox": [250, 1150, 750, 350] },
     "5M": { "name": "Straight", "anim": "straight", "startup": 6, "active": 4, "recovery": 12, "damage": 55, "hitstun": 21, "blockstun": 15, "pushback": 65, "hitbox": [250, 1000, 950, 450] },
     "5H": { "name": "Haymaker", "anim": "heavy_punch", "startup": 10, "active": 4, "recovery": 20, "damage": 85, "hitstun": 26, "blockstun": 18, "pushback": 95, "hitbox": [250, 900, 1100, 600] },

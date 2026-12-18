@@ -23,6 +23,7 @@ namespace ScrapCircuit.Sim
         public bool Crouching, AirDashUsed, CancelCircuitUsed, WallSplatUsed, ThrowBack;
         public int ComboHits, ComboDamage, Juggle, EchoCount;      // tracked on the fighter being hit
         public int ThrowProtect, Invuln, TechTimer, DummyGuard;
+        public int BufDir;      // directions held when the buffered buttons were pressed
         public int BufMask, BufTimer, ChordMask, ChordTimer, ActChord, ActAge;
         public uint Upgrades;
         public int UpgradeCount, DroneRebuild, CarryDamage;

@@ -2,7 +2,8 @@ using System;
 
 namespace ScrapCircuit.Sim
 {
-    public enum Difficulty { Easy, Normal, Hard }
+    /// <summary>Five steps. Novice and Intermediate sit evenly between Easy and Hard; Expert is the top.</summary>
+    public enum Difficulty { Easy, Novice, Intermediate, Hard, Expert }
 
     /// <summary>
     /// CPU opponent. It is an input source: call Think(sim) once per frame before GameSim.Step and feed the result in.
@@ -18,7 +19,7 @@ namespace ScrapCircuit.Sim
         readonly AiTables tab;
 
         // ---- difficulty profile (percent chances unless noted)
-        readonly int delay, blockPct, guardPct, comboPct, punishPct, antiAirPct, techPct, parryPct, idlePct, evadePct, meatyPct;
+        readonly int delay, blockPct, guardPct, comboPct, punishPct, antiAirPct, techPct, parryPct, idlePct, evadePct, meatyPct, counterPct, reversalPct;
 
         struct Obs
         {
@@ -55,18 +56,16 @@ namespace ScrapCircuit.Sim
             tab = AiTables.For(data);
             rng = seed * 2654435761u + (uint)(player * 7919 + 1);
             if (rng == 0) rng = 1;
-            switch (level)
-            {
-                case Difficulty.Easy:
-                    delay = 24; blockPct = 35; guardPct = 50; comboPct = 30; punishPct = 20; antiAirPct = 15; techPct = 8; parryPct = 0; idlePct = 55; evadePct = 10; meatyPct = 10;
-                    break;
-                case Difficulty.Normal:
-                    delay = 14; blockPct = 68; guardPct = 75; comboPct = 70; punishPct = 60; antiAirPct = 50; techPct = 30; parryPct = 3; idlePct = 25; evadePct = 35; meatyPct = 40;
-                    break;
-                default:
-                    delay = 8; blockPct = 90; guardPct = 92; comboPct = 95; punishPct = 92; antiAirPct = 85; techPct = 55; parryPct = 12; idlePct = 6; evadePct = 65; meatyPct = 70;
-                    break;
-            }
+            // Anchor rows: Easy, Hard and Expert. Novice and Intermediate are one third and two thirds of the way from Easy to Hard.
+            int[] easy = { 24, 35, 50, 30, 20, 15, 8, 0, 55, 10, 10, 5, 4 };
+            int[] hard = { 14, 68, 75, 70, 60, 50, 30, 3, 25, 35, 40, 30, 10 };
+            int[] expert = { 8, 90, 92, 95, 92, 85, 55, 12, 6, 65, 70, 30, 16 };
+            int[] v = new int[easy.Length];
+            for (int i = 0; i < v.Length; i++)
+                v[i] = level == Difficulty.Easy ? easy[i] : level == Difficulty.Hard ? hard[i] : level == Difficulty.Expert ? expert[i]
+                     : easy[i] + (hard[i] - easy[i]) * (level == Difficulty.Novice ? 1 : 2) / 3;
+            delay = v[0]; blockPct = v[1]; guardPct = v[2]; comboPct = v[3]; punishPct = v[4]; antiAirPct = v[5]; techPct = v[6]; parryPct = v[7];
+            idlePct = v[8]; evadePct = v[9]; meatyPct = v[10]; counterPct = v[11]; reversalPct = v[12];
         }
 
         public CpuPlayer Clone()
@@ -286,8 +285,8 @@ namespace ScrapCircuit.Sim
             {
                 seenSerial = ob.Serial;
                 blockRoll = Roll(blockPct); guardRoll = Roll(guardPct); parryRoll = Roll(parryPct);
-                punishRoll = Roll(punishPct); evadeRoll = Roll(evadePct); counterRoll = Roll(Level == Difficulty.Easy ? 5 : 30);
-                reversalRoll = Roll(Level == Difficulty.Easy ? 4 : Level == Difficulty.Normal ? 10 : 16);
+                punishRoll = Roll(punishPct); evadeRoll = Roll(evadePct); counterRoll = Roll(counterPct);
+                reversalRoll = Roll(reversalPct);
             }
             if (ob.JumpSerial != seenJump) { seenJump = ob.JumpSerial; aaRoll = Roll(antiAirPct); }
 
@@ -541,7 +540,7 @@ namespace ScrapCircuit.Sim
                 {
                     Slot a = cur.Level == 0 ? Slot.S5M : Slot.S5H, b = cur.Level == 0 ? Slot.S2M : Slot.S2H;
                     if (Roll(50)) { Slot t = a; a = b; b = t; }
-                    if (!hit && Level != Difficulty.Easy && Roll(35)) return MixupCancel(sim, pushed);
+                    if (!hit && Level >= Difficulty.Intermediate && Roll(35)) return MixupCancel(sim, pushed);
                     int ia = Usable(sim, a, false), ib = Usable(sim, b, false);
                     if (ia >= 0 && tab.Moves[ia].Reach >= pushed) { Press(Chord(a)); return Pop(); }
                     if (ib >= 0 && tab.Moves[ib].Reach >= pushed) { Press(Chord(b)); return Pop(); }
@@ -732,9 +731,9 @@ namespace ScrapCircuit.Sim
             if (blink >= 0 && dist > 800 && dist < 1900) Add(blink, 140);
             if (FindSpecial(sim, 11) >= 0 && strikes > 0 && Usable(sim, Slot.S5H, false) >= 0 && tab.Moves[Usable(sim, Slot.S5H, false)].Reach >= need) Add(ActFeintMix, 130);
             int ctr = FindSpecial(sim, 5);
-            if (ctr >= 0 && dist < 1700 && Level != Difficulty.Easy) Add(ctr, 35);
+            if (ctr >= 0 && dist < 1700 && Level >= Difficulty.Intermediate) Add(ctr, 35);
             int dp = FindSpecial(sim, 12);
-            if (dp >= 0 && tab.Moves[Usable(sim, (Slot)dp, false)].Reach >= need && Level != Difficulty.Hard) Add(dp, 40);
+            if (dp >= 0 && tab.Moves[Usable(sim, (Slot)dp, false)].Reach >= need && Level != Difficulty.Expert) Add(dp, 40);
 
             // ---- movement
             if (dist > want + 400)
@@ -803,7 +802,7 @@ namespace ScrapCircuit.Sim
             if (cardTarget < 0)
             {
                 cardTarget = PickCard(sim);
-                cardDelay = sim.T.CardGrace + 10 + Rand(Level == Difficulty.Easy ? 90 : 40);
+                cardDelay = sim.T.CardGrace + 10 + Rand(Level <= Difficulty.Novice ? 90 : 40);
                 cardTick = 0;
             }
             cardTick++;
@@ -871,7 +870,7 @@ namespace ScrapCircuit.Sim
                     }
                 }
                 if (me.Path >= 0 && card.Path == me.Path) score += 18;      // lean into the chosen path
-                score += Rand(Level == Difficulty.Easy ? 80 : 20);
+                score += Rand(Level == Difficulty.Easy ? 80 : Level == Difficulty.Novice ? 50 : 20);
                 if (score > bestScore) { bestScore = score; best = i; }
             }
             return best;

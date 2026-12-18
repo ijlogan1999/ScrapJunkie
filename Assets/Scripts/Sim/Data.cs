@@ -79,6 +79,8 @@ namespace ScrapCircuit.Sim
         public int ParryFrom, ParryTo, CounterFrom, CounterTo, CounterMove = -1;
         public string CounterMoveName;
         public bool IsCrouchHeavy, IsStandHeavy, IsChain4;
+        /// <summary>A part move: the command normal a body slot grants (arms forward+H, legs forward+M, head back+H, torso back+M).</summary>
+        public bool IsCommand;
 
         public bool HasHit { get { return Hitboxes.Length > 0 || Throw != null; } }
         /// <summary>The move used when this slot is pressed in the air (itself when airOk), or -1.</summary>
@@ -141,6 +143,8 @@ namespace ScrapCircuit.Sim
     {
         /// <summary>Super is the start segment this type's torso grants; SuperMid (arms) and SuperEnd (legs) follow.</summary>
         public int Index, Kit = -1, Super = -1, SuperMid = -1, SuperEnd = -1;
+        /// <summary>The command normal each body slot of this type grants, indexed by BodySlot.</summary>
+        public int[] PartMoves = { -1, -1, -1, -1 };
         public string Id, Name, Desc, KitId;
         /// <summary>What each part of this path adds to the stats (indexed by Stat).</summary>
         public int[] Stats = new int[Stat.Count];
@@ -176,6 +180,7 @@ namespace ScrapCircuit.Sim
         public int[] SpecialMove = { -1, -1, -1, -1, -1 };
         /// <summary>The robot's own middle and end super segments (its "super" slot is the start), or -1.</summary>
         public int SuperMid = -1, SuperEnd = -1;
+        public int[] PartMoves = { -1, -1, -1, -1 };
         public Dictionary<string, int> MoveByName = new Dictionary<string, int>();
 
         public int MoveIndex(Slot s) { return Slots[(int)s]; }
@@ -318,6 +323,9 @@ namespace ScrapCircuit.Sim
             return d;
         }
 
+        /// <summary>Move keys of the part moves, indexed by BodySlot (head, arms, chest, legs).</summary>
+        public static readonly string[] PartMoveKeys = { "part_head", "part_arms", "part_chest", "part_legs" };
+
         void BuildCards(JsonValue u)
         {
             foreach (RobotDef r in Robots)
@@ -325,6 +333,7 @@ namespace ScrapCircuit.Sim
                 int i;
                 r.SuperMid = moveIds.TryGetValue(r.Id + ".super_mid", out i) ? i : -1;
                 r.SuperEnd = moveIds.TryGetValue(r.Id + ".super_end", out i) ? i : -1;
+                for (int b = 0; b < 4; b++) r.PartMoves[b] = moveIds.TryGetValue(r.Id + "." + PartMoveKeys[b], out i) ? i : -1;
             }
             if (u.Has("paths"))
                 foreach (var jp in u.Arr("paths"))
@@ -338,6 +347,7 @@ namespace ScrapCircuit.Sim
                         if (p.Super < 0) p.Super = FindMove(p.KitId, "super");
                         p.SuperMid = FindMove(p.KitId, "seg_mid");
                         p.SuperEnd = FindMove(p.KitId, "seg_end");
+                        for (int b = 0; b < 4; b++) p.PartMoves[b] = FindMove(p.KitId, PartMoveKeys[b]);
                     }
                     if (jp.Has("stats")) ReadStats(jp["stats"], p.Stats);
                     Paths.Add(p);
@@ -493,7 +503,7 @@ namespace ScrapCircuit.Sim
             bool isNormal = baseSlot.Length == 2 && (baseSlot[0] == '5' || baseSlot[0] == '2' || baseSlot[0] == 'j');
             string kind = j.Str("kind");
             if (kind != null) m.Kind = (MoveKind)Enum.Parse(typeof(MoveKind), kind, true);
-            else if (isNormal || baseSlot == "chain4") m.Kind = MoveKind.Normal;
+            else if (isNormal || baseSlot == "chain4" || baseSlot.StartsWith("part_")) m.Kind = MoveKind.Normal;
             else if (baseSlot.StartsWith("sp") || baseSlot == "emp" || baseSlot == "grapple" || baseSlot == "stomp") m.Kind = MoveKind.Special;
             else if (baseSlot == "super" || baseSlot.StartsWith("super_") || baseSlot.StartsWith("seg_")) m.Kind = MoveKind.Super;
             else if (j.Has("throw")) m.Kind = MoveKind.Throw;
@@ -505,6 +515,7 @@ namespace ScrapCircuit.Sim
             m.Startup = j.Int("startup"); m.Active = j.Int("active", 1); m.Recovery = j.Int("recovery");
             m.Total = m.Startup + m.Active + m.Recovery;
             m.FirstActive = m.Startup + 1; m.LastActive = m.Startup + m.Active;
+            m.IsCommand = baseSlot.StartsWith("part_");
             m.IsCrouchHeavy = baseSlot == "2H"; m.IsStandHeavy = baseSlot == "5H"; m.IsChain4 = baseSlot == "chain4";
 
             bool air = slot.EndsWith("_air") || (isNormal && baseSlot[0] == 'j');

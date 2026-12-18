@@ -512,7 +512,7 @@ namespace ScrapCircuit.Game
                 int cardPath = def != null ? def.Path : -1;
                 Color tint = RobotLook.PathColor(data, cardPath);
                 string pathName = UiKit.PathName(data, cardPath);
-                RectTransform card = UiKit.Rect("Card" + i, cardRoot, Center, Center, Vector2.zero, new Vector2(440f, 680f));
+                RectTransform card = UiKit.Rect("Card" + i, cardRoot, Center, Center, Vector2.zero, new Vector2(440f, 730f));
                 UiKit.AddImage(card, UiKit.Paper, ProcTex.PanelSprite, true);
                 Image top = UiKit.Image("Top", card, TopCenter, TopCenter, new Vector2(0f, -14f), new Vector2(412f, 250f), tint, ProcTex.RoundSprite, true);
                 Image dots = UiKit.AddImage(UiKit.Fill("Dots", top.transform), new Color(1f, 1f, 1f, 0.35f), ProcTex.HalftoneFadeSprite);
@@ -523,6 +523,11 @@ namespace ScrapCircuit.Game
                 // Torso, arms and legs each replace one segment of the super.
                 int superSeg = def != null ? UiKit.SuperSegmentOfBody(def.Body) : -1;
                 MoveDef partSuper = superSeg >= 0 ? UiKit.PathSuperSegment(data, def.Path, superSeg) : null;
+                // Every part also swaps in a move of its type on that body slot's input.
+                MoveDef partMove = def != null ? UiKit.PathPartMove(data, def.Path, def.Body) : null;
+                if (partMove != null)
+                    UiKit.Label("PartMove", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 176f), new Vector2(430f, 34f),
+                        (UiKit.PartMoveInput(def.Body) + ": " + partMove.Name).ToUpperInvariant(), 22, UiKit.Ink, TextAnchor.MiddleCenter, false);
                 if (partSuper != null)
                     UiKit.Label("Super", card, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 140f), new Vector2(430f, 34f),
                         (superSeg == 0 ? "SUPER START: " : superSeg == 1 ? "SUPER MIDDLE: " : "SUPER END: ") + partSuper.Name.ToUpperInvariant(),

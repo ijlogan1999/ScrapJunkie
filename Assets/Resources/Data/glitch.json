@@ -6,6 +6,10 @@
   "aiRange": 1400, "aiAggro": 750, "aiZone": 0,
 
   "moves": {
+    "part_arms": { "name": "Blink Slash", "desc": "Teleports behind the opponent and slashes.", "anim": "rising_blade", "level": 2, "startup": 11, "active": 4, "recovery": 18, "damage": 60, "hitstun": 26, "blockstun": 16, "pushback": 50, "hitbox": [200, 900, 950, 700], "effects": [{"frame": 6, "teleport": "behind", "dist": 750}] },
+    "part_legs": { "name": "Glitch Slide", "desc": "Very fast low slide.", "anim": "slide", "level": 1, "startup": 6, "active": 6, "recovery": 14, "damage": 40, "hitstun": 22, "blockstun": 14, "pushback": 30, "hitbox": [200, 0, 850, 400], "guard": "low", "motion": [{"frames": [2, 10], "vx": 130}] },
+    "part_head": { "name": "Static Pop", "desc": "Instant pop with long stun.", "anim": "jab", "level": 2, "startup": 5, "active": 3, "recovery": 13, "damage": 35, "hitstun": 28, "blockstun": 15, "pushback": 20, "hitbox": [200, 1300, 650, 550] },
+    "part_chest": { "name": "Phase Step", "desc": "Steps back out of range, then darts in to strike.", "anim": "dash_strike", "level": 1, "startup": 15, "active": 4, "recovery": 16, "damage": 65, "hitstun": 24, "blockstun": 16, "pushback": 50, "hitbox": [250, 800, 950, 800], "motion": [{"frames": [1, 7], "vx": -110}, {"frames": [9, 15], "vx": 150}] },
     "5L": { "name": "Bit Flip", "anim": "bit_flip", "startup": 4, "active": 3, "recovery": 7, "damage": 24, "hitstun": 14, "blockstun": 10, "pushback": 40, "hitbox": [200, 1050, 700, 350] },
     "5M": { "name": "Blade Slash", "anim": "blade_slash", "startup": 6, "active": 4, "recovery": 12, "damage": 44, "hitstun": 20, "blockstun": 14, "pushback": 60, "hitbox": [200, 900, 1000, 500] },
     "5H": { "name": "Overflow", "anim": "overflow", "startup": 9, "active": 4, "recovery": 19, "damage": 74, "hitstun": 25, "blockstun": 17, "pushback": 90, "hitbox": [200, 700, 1100, 900] },

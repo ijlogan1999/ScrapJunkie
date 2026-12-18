@@ -27,6 +27,10 @@ Resume any session with: "continue from PROGRESS.md".
   passes with 0 errors.
 - QA's 5 major findings fixed; HUD winner naming and the long training list (now scrolls) fixed too.
 
+- Playtest pass 1 (2026-12-18, after Ian's first real play session): combo step-in so L > M > H always connects,
+  Down+H launches for everyone with a jump cancel into air L > M > H, 28 part moves (forward/back + M/H, one per body
+  slot and part type), five CPU difficulties (Easy, Novice, Intermediate, Hard, Expert). 288 tests pass.
+
 ## In progress
 - WAITING ON THE OWNER (checkpoint 1): first open in Unity. Nothing Unity-side has ever been run.
 

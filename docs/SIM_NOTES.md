@@ -249,3 +249,21 @@ Files: `Assets/Resources/Data/<id>.json`. Animation clip names, actor visuals an
 - **Jump cancel.** When a grounded normal launches on hit, holding Up within the cancel window cancels the recovery
   into a jump that goes toward the opponent even with no direction held. Route: L, M, Down+H, hold Up, air L, M, H.
 - Pinned by `Tests/ScrapCircuit.Tests/ComboFeelTests.cs`.
+
+## Part moves (command normals, 2026-12-18)
+
+- Four extra ground normals, one per body slot: **arms = forward + H, legs = forward + M, head = back + H,
+  torso = back + M**. Keys `part_arms`, `part_legs`, `part_head`, `part_chest` in `scrap.json` (stock versions) and in
+  each kit file (that type's versions). `GameSim.PartMove(p, body)` picks by the type of the part fitted in that slot,
+  special part or upgrade part alike. 28 moves in total.
+- They are `MoveKind.Normal` with `IsCommand`. Chains: any plain normal of the same or lower level cancels into one
+  (L > M > H > forward + H), and they obey the usual level rule going out.
+- Directions are buffered with the button press (`FighterState.BufDir`), so forward + H pressed during hit-stop still
+  comes out as forward + H.
+- The CPU does not use part moves yet.
+
+## CPU difficulty
+
+Five steps: Easy, Novice, Intermediate, Hard, Expert (`Difficulty`). Hard is the old Normal and Expert the old Hard.
+Novice and Intermediate are one third and two thirds of the way from Easy to Hard on every parameter. Measured
+bot-vs-bot (24 matches per pair): each step beats the one below 70 to 83% of the time.

@@ -467,6 +467,15 @@ namespace ScrapCircuit.Sim
 
         /// <summary>Segment 0 (start, torso), 1 (middle, arms) or 2 (end, legs) of a fighter's super chain, or -1.
         /// A stock body slot uses the robot's own basic segment.</summary>
+        /// <summary>The command normal a body slot gives this fighter: the fitted part's type decides it, a stock part uses the robot's own.</summary>
+        public int PartMove(int p, int body)
+        {
+            ref FighterState f = ref S.F[p];
+            CardDef c = Data.Card(f.Part(body));
+            if (c != null && c.Path >= 0 && c.Path < Data.Paths.Count && Data.Paths[c.Path].PartMoves[body] >= 0) return Data.Paths[c.Path].PartMoves[body];
+            return Data.Robots[f.Robot].PartMoves[body];
+        }
+
         public int SuperSegment(int p, int seg)
         {
             ref FighterState f = ref S.F[p];

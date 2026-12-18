@@ -495,8 +495,8 @@ namespace ScrapCircuit.Tests
             for (int path = 0; path < 6; path++)
             {
                 int[] b0 = { D.CoreCard(path) }, b1 = { D.CoreCard((path + 3) % 6) };
-                var a = AutoMatch.Run(D, scrap, scrap, Difficulty.Hard, Difficulty.Normal, (uint)(40 + path), build0: b0, build1: b1);
-                var b = AutoMatch.Run(D, scrap, scrap, Difficulty.Hard, Difficulty.Normal, (uint)(40 + path), build0: b0, build1: b1);
+                var a = AutoMatch.Run(D, scrap, scrap, Difficulty.Expert, Difficulty.Hard, (uint)(40 + path), build0: b0, build1: b1);
+                var b = AutoMatch.Run(D, scrap, scrap, Difficulty.Expert, Difficulty.Hard, (uint)(40 + path), build0: b0, build1: b1);
                 Assert.Null(a.SoftLock);
                 Assert.Equal(a.Frames, b.Frames); Assert.Equal(a.Winner, b.Winner);
                 Assert.Equal(a.Picks[0], b.Picks[0]); Assert.Equal(a.Picks[1], b.Picks[1]);
