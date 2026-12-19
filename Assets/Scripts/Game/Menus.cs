@@ -418,6 +418,7 @@ namespace ScrapCircuit.Game
         {
             "Fight the CPU. First to 5 rounds. The loser of each round bolts on an upgrade.",
             "Two players on any mix of keyboard and gamepads.",
+            "Play a friend over the internet. One hosts, one joins.",
             "Beat all six robots in a row.",
             "Practice with a dummy: hitboxes, frame data, input display and every upgrade."
         };
@@ -428,10 +429,11 @@ namespace ScrapCircuit.Game
             list.Accent = UiKit.Red;
             list.Add("VERSUS CPU", () => Pick(MatchMode.VersusCpu), () => DiffNames[Mathf.Clamp(App.Settings.CpuDifficulty, 0, 4)], AdjustDifficulty);
             list.Add("LOCAL VERSUS", () => Pick(MatchMode.Versus));
+            list.Add("ONLINE VERSUS", () => App.Push(new OnlineMenuScreen()));
             list.Add("ARCADE", () => Pick(MatchMode.Arcade), () => DiffNames[Mathf.Clamp(App.Settings.CpuDifficulty, 0, 4)], AdjustDifficulty);
             list.Add("TRAINING", () => Pick(MatchMode.Training));
-            list.Build(Root, new Vector2(0f, 0.5f), new Vector2(470f, 230f), 700f, 112f, 54);
-            blurb = UiKit.Paragraph("Blurb", Root, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(130f, -250f), new Vector2(700f, 160f), "", 36, Color.white);
+            list.Build(Root, new Vector2(0f, 0.5f), new Vector2(470f, 290f), 700f, 112f, 54);
+            blurb = UiKit.Paragraph("Blurb", Root, new Vector2(0f, 0.5f), new Vector2(0f, 1f), new Vector2(130f, -300f), new Vector2(700f, 160f), "", 36, Color.white);
             Hint.text = NavHint + "     LEFT/RIGHT: CPU DIFFICULTY";
         }
 

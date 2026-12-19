@@ -31,6 +31,10 @@ Resume any session with: "continue from PROGRESS.md".
   Down+H launches for everyone with a jump cancel into air L > M > H, 28 part moves (forward/back + M/H, one per body
   slot and part type), five CPU difficulties (Easy, Novice, Intermediate, Hard, Expert). 288 tests pass.
 
+- Online versus, first version (2026-12-19): rollback netcode (`RollbackSession`), direct UDP connection with a
+  handshake, ONLINE VERSUS menu (host, join by address, rematch). 304 tests pass, including full matches over a
+  lossy fake network and real loopback sockets. Never run in Unity. See `docs/ONLINE.md`.
+
 ## In progress
 - Ian has played it in Unity (2026-12-18). Waiting on his retest of playtest pass 1. Open from his feedback:
   trading attacks feels clunky, hitboxes may not match the models (F1 in training shows them), new moves reuse

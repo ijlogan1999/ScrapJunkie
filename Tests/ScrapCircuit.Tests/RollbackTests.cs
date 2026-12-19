@@ -168,7 +168,7 @@ namespace ScrapCircuit.Tests
                 for (int p = 0; p < 2; p++)
                 {
                     sims[p] = new GameSim(D, new MatchConfig { Robot0 = scrap, Robot1 = scrap, Seed = joinLobby.Seed, RoundsToWin = joinLobby.RoundsToWin });
-                    nets[p] = new RollbackSession(sims[p], p, p == 0 ? (IDatagramLink)hostLink : joinLink) { InputLog = new List<ushort>(), InputDelay = joinLobby.InputDelay };
+                    nets[p] = new RollbackSession(sims[p], p, p == 0 ? (IDatagramLink)hostLink : joinLink) { InputLog = new List<ushort>(), InputDelay = joinLobby.InputDelay, MatchId = joinLobby.MatchId };
                     cpus[p] = new CpuPlayer(D, p, Difficulty.Hard, 90 + (uint)p);
                 }
                 for (int t = 0; t < 60 * 60 * 8 && !(sims[0].S.M.Phase == Phase.MatchEnd && sims[1].S.M.Phase == Phase.MatchEnd); t++)
@@ -192,6 +192,26 @@ namespace ScrapCircuit.Tests
             string h; int p;
             UdpLink.ParseAddress(text, out h, out p);
             Assert.Equal(host, h); Assert.Equal(port, p);
+        }
+
+        [Fact]
+        public void PacketsFromAnEarlierMatchAreIgnoredAndGoodbyeIsHeard()
+        {
+            var net = new FakeNetwork(15) { Delay = 1 };
+            int scrap = D.RobotIndex("scrap");
+            Func<int, ushort, RollbackSession> make = (p, id) =>
+                new RollbackSession(new GameSim(D, new MatchConfig { Robot0 = scrap, Robot1 = scrap, Seed = 3 }), p, net.Link(p)) { MatchId = id };
+            RollbackSession oldA = make(0, 1), b = make(1, 2);
+            for (int t = 0; t < 60; t++) { net.Advance(); oldA.Tick(Rig.L); b.Tick(0); }
+            Assert.Equal(-1, b.SilentTicks);                    // nothing from match 1 was accepted by match 2
+            Assert.True(b.Frame <= b.MaxPrediction + 1);
+            RollbackSession a = make(0, 2);
+            for (int t = 0; t < 60; t++) { net.Advance(); a.Tick(0); b.Tick(0); }
+            Assert.True(b.Frame > 40);
+            Assert.False(b.PeerLeft);
+            a.SendBye();
+            for (int t = 0; t < 5; t++) { net.Advance(); b.Tick(0); }
+            Assert.True(b.PeerLeft);
         }
     }
 }

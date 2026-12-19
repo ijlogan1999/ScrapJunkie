@@ -6,7 +6,7 @@ using SimEventType = ScrapCircuit.Sim.EventType;
 
 namespace ScrapCircuit.Game
 {
-    public enum MatchMode { Training, Versus, VersusCpu, Arcade }
+    public enum MatchMode { Training, Versus, VersusCpu, Arcade, Online }
 
     /// <summary>Supplies one player's input for each sim frame. Humans, CPU AI and replays all implement this.</summary>
     public interface IInputSource
@@ -36,6 +36,7 @@ namespace ScrapCircuit.Game
         public int RoundsToWin, RoundSeconds;   // 0 = defaults from tuning
         public string Title0, Title1;        // optional name overrides for the HUD
         public int[] Build0, Build1;         // cards a fighter starts with (arcade opponents); null = blank SCRAPPER
+        public OnlineMatch Online;           // set for an online match: the link and which side is local
     }
 
     /// <summary>
@@ -60,6 +61,11 @@ namespace ScrapCircuit.Game
         public readonly IInputSource[] Inputs = new IInputSource[2];
 
         public bool Paused;
+        /// <summary>Online matches run through this: local input in, rollback handled inside. Null offline.</summary>
+        public readonly RollbackSession Net;
+        /// <summary>Online only: send no buttons while a menu covers the match (the match itself never pauses).</summary>
+        public bool InputBlocked;
+        bool Frozen { get { return Paused && Net == null; } }
         /// <summary>Raised for every sim event, after the built-in views handled it.</summary>
         public event Action<SimEvent> OnEvent;
         public int LastInput0, LastInput1;
@@ -83,6 +89,8 @@ namespace ScrapCircuit.Game
                 Build1 = setup.Build1
             };
             Sim = new GameSim(data, cfg);
+            if (setup.Online != null)
+                Net = new RollbackSession(Sim, setup.Online.Local, setup.Online.Link) { InputDelay = setup.Online.InputDelay, MatchId = setup.Online.MatchId };
             Inputs[0] = setup.Input0 ?? new HumanInput(app.Input.Players[0]);
             Inputs[1] = setup.Input1 ?? new HumanInput(app.Input.Players[1]);
 
@@ -115,7 +123,7 @@ namespace ScrapCircuit.Game
         /// <summary>Advances the simulation by real time and updates every view. Call once per rendered frame.</summary>
         public void Update(float dt)
         {
-            if (!Paused)
+            if (!Frozen)
             {
                 accumulator += Mathf.Min(dt, 0.1f);
                 int steps = 0;
@@ -128,12 +136,23 @@ namespace ScrapCircuit.Game
                 if (steps == 4) accumulator = 0f;
             }
             Training.Update(dt);
-            SyncViews(Paused ? 0f : dt);
+            SyncViews(Frozen ? 0f : dt);
         }
 
         /// <summary>Advance exactly one sim frame (also used by training frame-step).</summary>
         public void StepOnce()
         {
+            if (Net != null)
+            {
+                // The local player always uses the player 1 controls, whichever side they fight on.
+                int bits = InputBlocked ? 0 : App.Input.Players[0].Bits;
+                if (Net.Local == 0) LastInput0 = bits; else LastInput1 = bits;
+                bool stepped = Net.Tick(bits);
+                List<SimEvent> shown = Net.Presented;
+                for (int i = 0; i < shown.Count; i++) Dispatch(shown[i]);
+                if (stepped) { Footsteps(); lastPhase = Sim.S.M.Phase; }
+                return;
+            }
             InputFrame i0 = Inputs[0].Poll(Sim, 0);
             InputFrame i1 = Inputs[1].Poll(Sim, 1);
             LastInput0 = i0.Bits; LastInput1 = i1.Bits;

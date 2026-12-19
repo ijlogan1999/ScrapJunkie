@@ -25,6 +25,8 @@ namespace ScrapCircuit.Sim
         /// <summary>True on the host once a joiner has said hello (the match starts when they confirm).</summary>
         public bool PeerSeen { get; private set; }
         public int Ticks { get; private set; }
+        /// <summary>The id both sides give their RollbackSession for this match.</summary>
+        public ushort MatchId { get { return (ushort)(Seed ^ (Seed >> 16)); } }
 
         readonly IDatagramLink link;
         readonly uint fingerprint;
@@ -62,7 +64,8 @@ namespace ScrapCircuit.Sim
                     SendWelcome();
                 }
                 // The joiner's confirmation, or its first match packet if the confirmation was lost.
-                else if (PeerSeen && (type == PacketReady || type == RollbackSession.PacketInput)) State = LobbyState.Connected;
+                else if (PeerSeen && type == PacketReady && len >= 5) { int n = 1; if ((uint)Get32(ref n) == Seed) State = LobbyState.Connected; }
+                else if (PeerSeen && type == RollbackSession.PacketInput && len >= 3 && (buf[1] | (buf[2] << 8)) == MatchId) State = LobbyState.Connected;
             }
             else
             {
@@ -71,8 +74,8 @@ namespace ScrapCircuit.Sim
                     int n = 1;
                     if (Get32(ref n) != Magic) return;
                     Seed = (uint)Get32(ref n); RoundsToWin = Get32(ref n); InputDelay = Get32(ref n);
-                    buf[0] = PacketReady;
-                    for (int i = 0; i < 3; i++) link.Send(buf, 1);
+                    n = 0; buf[n++] = PacketReady; Put32(ref n, (int)Seed);
+                    for (int i = 0; i < 3; i++) link.Send(buf, n);
                     State = LobbyState.Connected;
                 }
                 else if (type == PacketReject && len >= 2)
@@ -153,15 +156,18 @@ namespace ScrapCircuit.Sim
             if (hostName.Length == 0) throw new ArgumentException("Enter the host's address.");
         }
 
+        bool closed;
+
         public void Send(byte[] data, int length)
         {
-            if (remote == null) return;
+            if (remote == null || closed) return;
             try { socket.SendTo(data, 0, length, SocketFlags.None, remote); }
             catch (SocketException) { }      // a full buffer or an unreachable peer: the next tick sends again
         }
 
         public int Receive(byte[] buffer)
         {
+            if (closed) return 0;
             for (int tries = 0; tries < 16; tries++)
             {
                 int n;
@@ -170,6 +176,7 @@ namespace ScrapCircuit.Sim
                     if (socket.Available <= 0) return 0;
                     n = socket.ReceiveFrom(buffer, 0, buffer.Length, SocketFlags.None, ref from);
                 }
+                catch (ObjectDisposedException) { return 0; }
                 catch (SocketException e)
                 {
                     // Windows reports "connection reset" on UDP when the other side's port is closed; keep listening.
@@ -192,6 +199,6 @@ namespace ScrapCircuit.Sim
         /// <summary>Host only: forget the current joiner and listen for a new one.</summary>
         public void ForgetPeer() { if (host) remote = null; }
 
-        public void Dispose() { try { socket.Close(); } catch (Exception) { } }
+        public void Dispose() { closed = true; try { socket.Close(); } catch (Exception) { } }
     }
 }

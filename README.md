@@ -152,3 +152,7 @@ routed to it, so adding music later is: assign a clip and call `Play()`.
 
 Models, sounds and code were generated for this project (see `ArtSource/README.md` and
 `Assets/Audio/SOUND_CREDITS.md`). Font: Bangers (SIL Open Font License, `Assets/Resources/Fonts`).
+
+## Online versus
+
+Two players over a direct connection with rollback netcode. Setup steps and design: [docs/ONLINE.md](docs/ONLINE.md).

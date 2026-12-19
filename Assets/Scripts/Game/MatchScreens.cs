@@ -73,7 +73,9 @@ namespace ScrapCircuit.Game
         {
             if (Runner == null) return;
             Runner.Paused = false;
+            Runner.InputBlocked = false;
             Runner.Update(dt);
+            if (Runner.Net != null && WatchOnline(dt)) return;
             for (int p = 0; p < 2; p++)
             {
                 if (App.Input.Menu(p).Start && !App.InTransition)
@@ -88,7 +90,39 @@ namespace ScrapCircuit.Game
 
         public override void OnBackgroundUpdate(float dt)
         {
-            if (Runner != null) Runner.Update(dt);
+            if (Runner == null) return;
+            Runner.InputBlocked = true;
+            Runner.Update(dt);
+            if (Runner.Net != null) WatchOnline(dt);
+        }
+
+        Text netStatus, netBanner;
+        float quiet;
+        bool leaving;
+
+        /// <summary>Online upkeep: connection status on screen, and leaving when the other side is gone. True if leaving.</summary>
+        bool WatchOnline(float dt)
+        {
+            RollbackSession net = Runner.Net;
+            if (leaving || OnlineFlow.Link == null) return true;      // already on the way out
+            if (netStatus == null)
+            {
+                netStatus = UiKit.Label("NetStatus", Root, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(24f, 16f), new Vector2(700f, 36f), "", 24, new Color(1f, 1f, 1f, 0.75f), TextAnchor.MiddleLeft);
+                netBanner = UiKit.Label("NetBanner", Root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 260f), new Vector2(1500f, 80f), "", 56, UiKit.Yellow);
+            }
+            bool over = Runner.Sim.S.M.Phase == Phase.MatchEnd;
+            bool silent = net.SilentTicks < 0 || net.SilentTicks > 45;
+            quiet = silent ? quiet + dt : 0f;
+            netStatus.text = "ONLINE   guessing " + net.PredictedFrames + "f   rollbacks " + net.Rollbacks + " (longest " + net.MaxRollbackFrames + "f)";
+            netBanner.text = !over && quiet > 0.75f ? "WAITING FOR OPPONENT..." : "";
+            if (over) return false;         // results and rematch take it from here
+            string why = net.Desynced ? "The two games went out of sync (frame " + net.DesyncFrame + "). This is a bug worth reporting."
+                       : net.PeerLeft ? "Your opponent left the match."
+                       : quiet > 10f ? "Connection lost." : null;
+            if (why == null) return false;
+            leaving = true;
+            OnlineFlow.LeaveMatch(App, net, why);
+            return true;
         }
 
         void CheckEnd(float dt)
@@ -124,8 +158,19 @@ namespace ScrapCircuit.Game
         {
             match.Runner.Paused = true;
             UiKit.AddImage(UiKit.Fill("Dim", Root), new Color(0.05f, 0.04f, 0.12f, 0.72f));
-            Header("PAUSED", pauser == 0 ? UiKit.Red : UiKit.Blue);
             MatchRunner r = match.Runner;
+            if (r.Net != null)
+            {
+                // Online: the fight keeps running behind this menu.
+                Header("MENU (MATCH NOT PAUSED)", UiKit.Purple);
+                list.Add("RESUME", Resume);
+                list.Add("MOVE LIST", () => App.Push(new HowToPlayScreen(r.Sim, r.Net.Local)));
+                list.Add("LEAVE MATCH", () => OnlineFlow.LeaveMatch(App, r.Net, null));
+                list.Build(Root, new Vector2(0.5f, 0.5f), new Vector2(0f, 200f), 640f, 96f, 50);
+                Hint.text = NavHint;
+                return;
+            }
+            Header("PAUSED", pauser == 0 ? UiKit.Red : UiKit.Blue);
             list.Add("RESUME", Resume);
             if (r.Setup.Mode == MatchMode.Training) list.Add("TRAINING OPTIONS", () => App.Push(new TrainingMenuScreen(match)));
             list.Add("MOVE LIST", () => App.Push(new HowToPlayScreen(r.Sim, pauser)));
@@ -321,6 +366,8 @@ namespace ScrapCircuit.Game
             string who = draw ? "DRAW" : names[winner] + " WINS!";
             if (!draw && setup.Mode == MatchMode.Versus) who = "PLAYER " + (winner + 1) + " WINS!";
             if (!draw && (setup.Mode == MatchMode.VersusCpu || arcadeLoss)) who = winner == 0 ? "YOU WIN!" : "YOU LOSE";
+            RollbackSession net = match.Runner.Net;
+            if (!draw && net != null) who = winner == net.Local ? "YOU WIN!" : "YOU LOSE";
             Color col = draw ? UiKit.Grey : winner == 0 ? UiKit.Red : UiKit.Blue;
             Image burst = UiKit.Image("Burst", Root, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), new Vector2(0f, -190f), new Vector2(1300f, 420f), UiKit.Yellow, ProcTex.BurstSprite);
             banner = burst.rectTransform;
@@ -336,7 +383,17 @@ namespace ScrapCircuit.Game
                 UiKit.Paragraph("List", panel.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -84f), new Vector2(480f, 320f), BuildText(sim, p), 28, Color.white, TextAnchor.UpperCenter);
             }
 
-            if (arcadeLoss)
+            if (net != null)
+            {
+                // Rematch: both players go back to the waiting room on the same connection.
+                list.Add("REMATCH", () =>
+                {
+                    if (net.PeerLeft) OnlineFlow.LeaveMatch(App, null, "Your opponent left.");
+                    else App.Transition(() => { App.SetRoot(new MainMenuScreen()); App.Push(new ModeSelectScreen()); App.Push(new OnlineMenuScreen()); App.Push(new OnlineConnectScreen()); });
+                });
+                list.Add("LEAVE", () => OnlineFlow.LeaveMatch(App, net, null));
+            }
+            else if (arcadeLoss)
             {
                 list.Add("CONTINUE", () => { GameFlow.Arcade.Continues++; App.Transition(() => App.SetRoot(new MatchScreen(GameFlow.BuildSetup(App)))); });
                 list.Add("GIVE UP", () => GameFlow.ToMainMenu(App));
@@ -350,7 +407,8 @@ namespace ScrapCircuit.Game
             list.Build(Root, new Vector2(0.5f, 0f), new Vector2(0f, 60f + 92f * list.Items.Count), 560f, 92f, 48);
             Header("RESULTS", col);
             Hint.text = "";
-            if (!draw && winner == 1 && setup.Mode != MatchMode.Versus) App.Audio.Play("match_lose", 0.9f, 0f);
+            bool lost = net != null ? winner != net.Local : winner == 1 && setup.Mode != MatchMode.Versus;
+            if (!draw && lost) App.Audio.Play("match_lose", 0.9f, 0f);
             App.Audio.Play("crowd_cheer", 1f, 0f);
         }
 

@@ -56,7 +56,7 @@ namespace ScrapCircuit.Headless
             if (lobby.State == LobbyState.Failed) { Console.WriteLine("refused: " + lobby.Error); return 2; }
             int me = host ? 0 : 1;
             var sim = new GameSim(data, new MatchConfig { Robot0 = scrap, Robot1 = scrap, Seed = lobby.Seed, RoundsToWin = lobby.RoundsToWin });
-            var net = new RollbackSession(sim, me, link) { InputDelay = lobby.InputDelay, InputLog = new List<ushort>() };
+            var net = new RollbackSession(sim, me, link) { InputDelay = lobby.InputDelay, MatchId = lobby.MatchId, InputLog = new List<ushort>() };
             var cpu = new CpuPlayer(data, me, Difficulty.Hard, (uint)(500 + me));
             int after = 0;
             for (int t = 0; t < 60 * 60 * 10 && after < 300; t++)

@@ -16,6 +16,7 @@ namespace ScrapCircuit.Game
         public int ResolutionWidth = 0, ResolutionHeight = 0;     // 0 = native
         public bool InputDisplay = false;
         public bool ScreenShake = true;
+        public string LastOnlineAddress = "";
         public int CpuDifficulty = 1;                              // 0 easy, 1 novice, 2 intermediate, 3 hard, 4 expert
 
         static string FilePath { get { return Path.Combine(Application.persistentDataPath, "settings.json"); } }

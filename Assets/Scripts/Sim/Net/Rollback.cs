@@ -24,13 +24,17 @@ namespace ScrapCircuit.Sim
     /// </summary>
     public sealed class RollbackSession
     {
-        public const int PacketInput = 4;
+        public const int PacketInput = 4, PacketBye = 5;
         const int N = 128, Mask = N - 1;            // ring size for inputs and snapshots
         public const int CheckInterval = 32;        // frames between desync checksums
 
         public readonly GameSim Sim;
         public readonly int Local;
         public int InputDelay = 2, MaxPrediction = 8;
+        /// <summary>Tags this match's packets so leftovers from an earlier match on the same link are ignored.</summary>
+        public ushort MatchId;
+        /// <summary>The other player said goodbye (left the match on purpose).</summary>
+        public bool PeerLeft { get; private set; }
 
         readonly IDatagramLink link;
         readonly ushort[] localIn = new ushort[N], remoteIn = new ushort[N], usedRemote = new ushort[N];
@@ -177,8 +181,8 @@ namespace ScrapCircuit.Sim
         }
 
         // ---------------------------------------------------------------- wire format
-        // [0] type  [1..4] sender frame  [5] sender advantage (sbyte)  [6..9] ack  [10..13] first input frame
-        // [14] count  [15..] count * u16 inputs  then [4] check frame  [8] checksum
+        // [0] type  [1..2] match id  then: [4] sender frame  [5] sender advantage (sbyte)  [6..9] ack  [10..13] first input frame
+        // [1] count  [count * 2] u16 inputs  [4] check frame  [8] checksum
 
         void Send()
         {
@@ -186,7 +190,7 @@ namespace ScrapCircuit.Sim
             if (count < 0) count = 0;
             int advantage = remoteFrame < 0 ? 0 : cur - (remoteFrame + (ticks - lastRecvTick));
             int n = 0;
-            buf[n++] = PacketInput;
+            buf[n++] = PacketInput; buf[n++] = (byte)MatchId; buf[n++] = (byte)(MatchId >> 8);
             Put32(ref n, cur);
             buf[n++] = (byte)(sbyte)Math.Max(-127, Math.Min(127, advantage));
             Put32(ref n, remoteHave);
@@ -200,14 +204,15 @@ namespace ScrapCircuit.Sim
 
         void Handle(byte[] b, int len)
         {
-            if (len < 15 || b[0] != PacketInput) return;
-            int n = 1;
+            if (len >= 3 && b[0] == PacketBye && (b[1] | (b[2] << 8)) == MatchId) { PeerLeft = true; return; }
+            if (len < 17 || b[0] != PacketInput || (b[1] | (b[2] << 8)) != MatchId) return;
+            int n = 3;
             int theirFrame = Get32(b, ref n);
             int theirAdv = (sbyte)b[n++];
             int ack = Get32(b, ref n);
             int start = Get32(b, ref n);
             int count = b[n++];
-            if (len < 15 + count * 2 + 12 || start < 0) return;
+            if (len < 17 + count * 2 + 12 || start < 0) return;
             lastRecvTick = ticks;
             if (theirFrame >= remoteFrame) { remoteFrame = theirFrame; remoteAdvantage = theirAdv; }
             if (ack > remoteAck && ack <= localHave) remoteAck = ack;
@@ -222,6 +227,13 @@ namespace ScrapCircuit.Sim
             int checkFrame = Get32(b, ref n);
             ulong sum = (uint)Get32(b, ref n); sum |= (ulong)(uint)Get32(b, ref n) << 32;
             if (checkFrame > 0 && !theirChecks.ContainsKey(checkFrame) && checkFrame > nextCheck - CheckInterval * 8) { theirChecks[checkFrame] = sum; Compare(checkFrame); }
+        }
+
+        /// <summary>Tell the other side this player is leaving. Sent a few times because packets can be lost.</summary>
+        public void SendBye()
+        {
+            buf[0] = PacketBye; buf[1] = (byte)MatchId; buf[2] = (byte)(MatchId >> 8);
+            for (int i = 0; i < 4; i++) link.Send(buf, 3);
         }
 
         void Put32(ref int n, int v) { buf[n++] = (byte)v; buf[n++] = (byte)(v >> 8); buf[n++] = (byte)(v >> 16); buf[n++] = (byte)(v >> 24); }
