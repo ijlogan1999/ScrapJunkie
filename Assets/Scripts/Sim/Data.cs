@@ -268,9 +268,30 @@ namespace ScrapCircuit.Sim
 
         /// <param name="universalJson">universal.json text</param>
         /// <param name="robotJsons">one JSON text per robot, in roster order</param>
+        /// <summary>Hash of all the data text (white space ignored). Two players can only play online when it matches.</summary>
+        public uint Fingerprint;
+
+        static uint Hash(uint h, string text)
+        {
+            unchecked
+            {
+                for (int i = 0; i < text.Length; i++)
+                {
+                    char c = text[i];
+                    if (c == ' ' || c == '\n' || c == '\r' || c == '\t') continue;
+                    h = (h ^ c) * 16777619u;
+                }
+                return h;
+            }
+        }
+
         public static GameData Load(string universalJson, IEnumerable<string> robotJsons)
         {
             var d = new GameData();
+            var robotList = new List<string>(robotJsons);
+            robotJsons = robotList;
+            d.Fingerprint = Hash(2166136261u, universalJson);
+            foreach (string rj in robotList) d.Fingerprint = Hash(d.Fingerprint, rj);
             var u = JsonValue.Parse(universalJson);
             d.T.Apply(u["tuning"]);
             d.LoadActors(u["actors"], "u");

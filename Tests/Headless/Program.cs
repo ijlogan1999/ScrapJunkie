@@ -39,6 +39,42 @@ namespace ScrapCircuit.Headless
             public long FightFrames;
         }
 
+        /// <summary>
+        /// Plays one CPU-driven online match over a real UDP socket: run one process with --net-host PORT and another
+        /// with --net-join ADDRESS[:PORT]. Both print the same RESULT line when the two games stayed identical.
+        /// </summary>
+        static int NetMatch(GameData data, int scrap, UdpLink link, bool host)
+        {
+            var lobby = new NetLobby(link, host, data.Fingerprint, 20261219, 2);
+            Console.WriteLine(host ? "hosting on port " + link.LocalPort + ", waiting for a joiner" : "joining");
+            for (int t = 0; lobby.State == LobbyState.Connecting; t++)
+            {
+                lobby.Tick();
+                System.Threading.Thread.Sleep(2);
+                if (t > 15000) { Console.WriteLine("no connection after 30 seconds"); return 2; }
+            }
+            if (lobby.State == LobbyState.Failed) { Console.WriteLine("refused: " + lobby.Error); return 2; }
+            int me = host ? 0 : 1;
+            var sim = new GameSim(data, new MatchConfig { Robot0 = scrap, Robot1 = scrap, Seed = lobby.Seed, RoundsToWin = lobby.RoundsToWin });
+            var net = new RollbackSession(sim, me, link) { InputDelay = lobby.InputDelay, InputLog = new List<ushort>() };
+            var cpu = new CpuPlayer(data, me, Difficulty.Hard, (uint)(500 + me));
+            int after = 0;
+            for (int t = 0; t < 60 * 60 * 10 && after < 300; t++)
+            {
+                net.Tick(cpu.Think(sim).Bits);
+                if (sim.S.M.Phase == Phase.MatchEnd) after++;
+                if (net.SilentTicks > 1500) { Console.WriteLine("connection lost"); return 2; }
+                System.Threading.Thread.Sleep(1);
+            }
+            const int upTo = 2000;
+            uint h = 2166136261u;
+            for (int i = 0; i < upTo * 2 && i < net.InputLog.Count; i++) h = (h ^ net.InputLog[i]) * 16777619u;
+            Console.WriteLine("RESULT wins " + sim.S.F[0].Wins + "-" + sim.S.F[1].Wins + " inputs(first " + upTo + " frames) " + h.ToString("x8") + " desync " + net.Desynced);
+            Console.WriteLine("  frames " + net.Frame + ", rollbacks " + net.Rollbacks + ", longest " + net.MaxRollbackFrames + " frames, waits " + net.Waits);
+            link.Dispose();
+            return net.Desynced ? 1 : 0;
+        }
+
         public static int Main(string[] args)
         {
             bool quick = args.Contains("--quick");
@@ -53,6 +89,11 @@ namespace ScrapCircuit.Headless
             Roster = data.Paths.Select(x => x.Id).ToArray();
             int n = Roster.Length;
             int scrap = data.RobotIndex("scrap");
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--net-host") return NetMatch(data, scrap, UdpLink.Listen(int.Parse(args[i + 1])), true);
+                if (args[i] == "--net-join") return NetMatch(data, scrap, UdpLink.Connect(args[i + 1]), false);
+            }
             if (scrap < 0) throw new InvalidOperationException("scrap robot missing");
             var jobs = new List<(int a, int b, string mix, uint seed)>();
             foreach (var mix in mixes)

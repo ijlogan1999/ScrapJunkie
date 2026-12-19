@@ -123,5 +123,75 @@ namespace ScrapCircuit.Tests
             for (int t = 0; t < 1200; t++) { net.Advance(); a.Tick(); if (t >= 20) b.Tick(); }
             Assert.True(Math.Abs(a.Net.Frame - b.Net.Frame) <= 3, "A " + a.Net.Frame + " B " + b.Net.Frame);
         }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(40)]
+        public void LobbyAgreesOnTheMatchSettingsEvenWithLoss(int loss)
+        {
+            var net = new FakeNetwork(12) { Delay = 3, Jitter = 2, LossPercent = loss };
+            var host = new NetLobby(net.Link(0), true, D.Fingerprint, 777, 2, 3);
+            var join = new NetLobby(net.Link(1), false, D.Fingerprint);
+            for (int t = 0; t < 600 && (host.State == LobbyState.Connecting || join.State == LobbyState.Connecting); t++) { net.Advance(); host.Tick(); join.Tick(); }
+            Assert.Equal(LobbyState.Connected, host.State);
+            Assert.Equal(LobbyState.Connected, join.State);
+            Assert.Equal(777u, join.Seed); Assert.Equal(2, join.RoundsToWin); Assert.Equal(3, join.InputDelay);
+        }
+
+        [Fact]
+        public void LobbyRefusesADifferentBuild()
+        {
+            var net = new FakeNetwork(13) { Delay = 1 };
+            var host = new NetLobby(net.Link(0), true, D.Fingerprint, 5);
+            var join = new NetLobby(net.Link(1), false, D.Fingerprint + 1);
+            for (int t = 0; t < 120; t++) { net.Advance(); host.Tick(); join.Tick(); }
+            Assert.Equal(LobbyState.Failed, join.State);
+            Assert.Contains("same build", join.Error);
+            Assert.Equal(LobbyState.Connecting, host.State);
+        }
+
+        [Fact]
+        public void AFullMatchPlaysOverRealUdpSockets()
+        {
+            int scrap = D.RobotIndex("scrap");
+            using (UdpLink hostLink = UdpLink.Listen(0))
+            using (UdpLink joinLink = UdpLink.Connect("127.0.0.1:" + hostLink.LocalPort))
+            {
+                var hostLobby = new NetLobby(hostLink, true, D.Fingerprint, 4242, 2);
+                var joinLobby = new NetLobby(joinLink, false, D.Fingerprint);
+                for (int t = 0; t < 2000 && (hostLobby.State == LobbyState.Connecting || joinLobby.State == LobbyState.Connecting); t++)
+                { hostLobby.Tick(); joinLobby.Tick(); if (t % 20 == 19) System.Threading.Thread.Sleep(1); }
+                Assert.Equal(LobbyState.Connected, hostLobby.State);
+                Assert.Equal(LobbyState.Connected, joinLobby.State);
+
+                var sims = new GameSim[2]; var nets = new RollbackSession[2]; var cpus = new CpuPlayer[2];
+                for (int p = 0; p < 2; p++)
+                {
+                    sims[p] = new GameSim(D, new MatchConfig { Robot0 = scrap, Robot1 = scrap, Seed = joinLobby.Seed, RoundsToWin = joinLobby.RoundsToWin });
+                    nets[p] = new RollbackSession(sims[p], p, p == 0 ? (IDatagramLink)hostLink : joinLink) { InputLog = new List<ushort>(), InputDelay = joinLobby.InputDelay };
+                    cpus[p] = new CpuPlayer(D, p, Difficulty.Hard, 90 + (uint)p);
+                }
+                for (int t = 0; t < 60 * 60 * 8 && !(sims[0].S.M.Phase == Phase.MatchEnd && sims[1].S.M.Phase == Phase.MatchEnd); t++)
+                    for (int p = 0; p < 2; p++) nets[p].Tick(cpus[p].Think(sims[p]).Bits);
+                Assert.Equal(Phase.MatchEnd, sims[0].S.M.Phase);
+                Assert.False(nets[0].Desynced || nets[1].Desynced);
+                Assert.Equal(sims[0].S.F[0].Wins, sims[1].S.F[0].Wins);
+                Assert.Equal(sims[0].S.F[1].Wins, sims[1].S.F[1].Wins);
+                int common = Math.Min(nets[0].InputLog.Count, nets[1].InputLog.Count);
+                Assert.True(common > 2000);
+                for (int i = 0; i < common; i++) Assert.True(nets[0].InputLog[i] == nets[1].InputLog[i], "input logs differ at frame " + i / 2);
+            }
+        }
+
+        [Theory]
+        [InlineData("192.168.1.20", "192.168.1.20", 7777)]
+        [InlineData(" 100.64.0.5:9000 ", "100.64.0.5", 9000)]
+        [InlineData("my-pc.example", "my-pc.example", 7777)]
+        public void AddressesParse(string text, string host, int port)
+        {
+            string h; int p;
+            UdpLink.ParseAddress(text, out h, out p);
+            Assert.Equal(host, h); Assert.Equal(port, p);
+        }
     }
 }
